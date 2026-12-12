@@ -180,6 +180,29 @@ dialog::backdrop{background:rgba(0,0,0,.5)}dialog .form{padding:12px 0 0}
 .ex-h{font-size:17px;font-weight:600}
 .hbtns{display:flex;gap:8px}
 
+/* ---- app-style pickers and number fields (replace native select/number controls) ---- */
+.pk{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut);min-width:0}
+.pk .fl{font-weight:500}
+.pkb{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--w);border:1px solid var(--line);border-radius:13px;padding:11px 13px;font-size:14px;color:var(--ink);text-align:start;min-height:46px}
+.pkb:active{filter:brightness(.97)}
+.pkb::after{content:"";width:8px;height:8px;border-inline-end:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);flex:none;margin-inline-start:4px}
+.pkv{font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pk.pill{flex-direction:row;align-items:center;gap:4px}
+.pk.pill .fl{display:none}
+.pk.pill .pkb{width:auto;background:none;border:0;padding:0;min-height:0;font-size:12px;font-weight:600;gap:6px}
+.pk.pill .pkb::after{width:6px;height:6px}
+.pk.pill .pkv{max-width:110px}
+dialog.sheet{position:fixed;inset:auto 0 0 0;margin:0 auto;width:100%;max-width:480px;max-height:78dvh;border-radius:24px 24px 0 0;padding:0 0 env(safe-area-inset-bottom,0px);background:var(--w);color:var(--ink);box-shadow:0 -12px 40px rgba(0,0,0,.22)}
+dialog.sheet::backdrop{background:rgba(23,23,23,.45)}
+.sheet-h{padding:18px 20px 8px;font-size:16px}
+.sheet-l{overflow:auto;padding:4px 10px 16px;max-height:calc(78dvh - 70px)}
+.srow{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 14px;border-radius:14px;text-align:start;font-size:15px;color:var(--ink)}
+.srow:active{background:var(--bg)}
+.srow i{width:22px;height:22px;border-radius:50%;border:2px solid #cfcfd4;flex:none}
+.srow.on{background:#fff7d6;font-weight:600}
+.srow.on i{border-color:var(--y);background:var(--y);box-shadow:inset 0 0 0 4px #fff}
+input[data-num]{font-variant-numeric:tabular-nums}
+
 </style>
 </head>
 <body>
@@ -466,7 +489,7 @@ function KCMap(el,o={}){
     el.append(box,ui);
     card=null;if(mode==='browse'){card=document.createElement('div');card.className='mbot';el.append(card)}
     if(!window.maplibregl)return fail('mapFailed','MapLibre did not load');
-    const key=window.KC_CONFIG?.mapTilerKey;
+    const key=window.KC_CONFIG?.mapTilerKey||window.KC_MAP_KEY; // Android injects KC_MAP_KEY from Gradle
     if(!key)return fail('mapNotConfigured','no MapTiler key at build time');
     try{
       map=new maplibregl.Map({container:box,style:`https://api.maptiler.com/maps/streets-v2/style.json?key=${encodeURIComponent(key)}`,
@@ -533,7 +556,7 @@ const listOf=a=>!a.length?empty():a.every(l=>l.type==='job')?`<div class="list">
 const empty=(msg=t('none'),extra='')=>`<div class="empty">${ic('search')}<div>${msg}</div>${extra}</div>`;
 const head=(title,right='<span class="ib"></span>')=>`<header class="top"><button class="ib" data-a="back" aria-label="back">${ic('back','flip')}</button><h1 class="t1">${title}</h1>${right}</header>`;
 const section=(title,body,more)=>`<div class="h"><h3>${title}</h3>${more?`<button data-a="cat" data-id="${more}">${t('seeAll')} ›</button>`:''}</div>${body}`;
-const citySel=()=>`<select aria-label="${t('location')}" data-ch="city"><option value="">${t('allCities')}</option>${Object.keys(CITY).map(c=>`<option value="${c}" ${c===city?'selected':''}>${cityName(c)}</option>`).join('')}</select>`;
+const citySel=(pill=false)=>pickCtl('city',t('location'),cityOpts(),city,{any:true,ch:'city',cls:pill?'pill':''});
 const CATS={car:['car','motorcycle','truck','commercialv'],property:['house','apartment','land','commercial','office'],job:['tech','health','sales','driving','education','hospitality','construction','other'],product:['electronics','phones','computers','furniture','clothing','appliances','accessories','sports','services','other']};
 const TYPEKEY={car:'cars',property:'property',job:'jobs',product:'market'};
 const JT=['fulltime','parttime','remote','temporary','internship'];
@@ -544,7 +567,7 @@ V.home=()=>{const all=newest(active()),inCity=city?all.filter(l=>l.city===city):
   const seen=LS.get('kc-seen')||[],likes={};[...D.favorites.filter(f=>f.user_id===db.me).map(f=>f.listing_id),...seen].forEach(id=>{const l=byId(id);if(l)likes[l.category]=(likes[l.category]||0)+1});
   const rec=[...pool].filter(l=>l.owner!==db.me).sort((a,b)=>(likes[b.category]||0)-(likes[a.category]||0)||b.views-a.views).slice(0,4);
   const feat=pool.filter(l=>l.featured);
-  return `<header class="top">${logo()}<label class="loc">${ic('pin')}${citySel()}</label><button class="ib" data-a="go" data-id="notifs" aria-label="${t('notifications')}">${ic('bell')}${badge(unreadN())}</button></header>
+  return `<header class="top">${logo()}<div class="loc">${ic('pin')}${citySel(true)}</div><button class="ib" data-a="go" data-id="notifs" aria-label="${t('notifications')}">${ic('bell')}${badge(unreadN())}</button></header>
   <div class="hero" style="--img:url(${PHOTOS.citadel})"><h2>${t('hero')}</h2><button class="search" data-a="find">${ic('search')}<span class="t1">${t('searchPh')}</span></button></div>
   <div class="sheet-top"><div class="cats">${Object.entries(TYPEKEY).map(([k,v])=>`<button class="cat" data-a="cat" data-id="${k}"><span>${ic(k)}</span>${t(v)}</button>`).join('')}</div></div>
   ${section(t('featured'),`<div class="row">${(feat.length?feat:all.filter(l=>l.featured)).map(card).join('')}</div>`,'all')}
@@ -581,8 +604,8 @@ V.cat=({type})=>{const f=filt(type),key=type==='job'?'jtype':'category';
   <div id="res">${resultHTML(type)}</div>`};
 
 const opt=(v,sel,label=t(v))=>`<option value="${esc(v)}" ${String(v)===String(sel??'')?'selected':''}>${label}</option>`;
-const fsel=(name,label,opts,val,any=true)=>`<label class="f">${label}<select name="${name}">${any?`<option value="">${t('all')}</option>`:''}${opts.map(o=>Array.isArray(o)?opt(o[0],val,o[1]):opt(o,val)).join('')}</select></label>`;
-const finp=(name,label,val,type='text',extra='')=>`<label class="f">${label}<input name="${name}" type="${type}" value="${esc(val)}" ${type==='number'?'min="0" step="any" inputmode="decimal"':''} ${extra}></label>`;
+const fsel=(name,label,opts,val,any=true)=>pickCtl(name,label,opts,val,{any});
+const finp=(name,label,val,type='text',extra='')=>{const num=type==='number';return `<label class="f">${label}<input name="${name}" type="${num?'text':type}" ${num?'inputmode="decimal" data-num':''} value="${esc(val)}" ${extra}></label>`};
 const pair=(a,b,label,f)=>`<div class="two">${finp(a,`${label} · ${t('min')}`,f[a],'number')}${finp(b,`${label} · ${t('max')}`,f[b],'number')}</div>`;
 const cityOpts=()=>Object.keys(CITY).map(c=>[c,cityName(c)]);
 function filterForm(type){const f=filt(type);let h=fsel('city',t('location'),cityOpts(),f.city)+pair('pmin','pmax',`${t(type==='job'?'salary':'price')} (${cur})`,f);
@@ -652,7 +675,7 @@ V.form=()=>{const d=draft,a=d.attrs,type=d.type;let x='';
   ${finp('title',t('title'),d.title,'text','required maxlength="120"')}${fsel('category',t(type==='property'?'ptype':'category'),CATS[type],d.category,false)}${x}
   <div class="two">${finp('price',t(type==='job'?'salary':'price'),d.price,'number','required')}${fsel('currency',t('currency'),[['IQD','IQD'],['USD','USD']],d.currency,false)}</div>
   <label class="f">${t('desc')}<textarea name="description" rows="4" required maxlength="4000" dir="auto">${esc(d.description)}</textarea></label>
-  <div class="two"><label class="f">${t('location')}<select name="city" data-ch="adCity">${cityOpts().map(([v,n])=>opt(v,d.city,n)).join('')}</select></label>${finp('neighborhood',t('hood'),d.neighborhood)}</div>
+  <div class="two">${pickCtl('city',t('location'),cityOpts(),d.city,{any:false,ch:'adCity'})}${finp('neighborhood',t('hood'),d.neighborhood)}</div>
   <span class="meta">${ic('pin')}${t('pin')}</span><div class="map pick" id="pick"></div><button type="button" class="btn gh w" data-a="pickMe">${ic('locate')}${t('useMyLoc')}</button>
   <button type="submit" class="btn">${t(d.id?'save':'publish')}</button></form>`};
 
@@ -683,7 +706,7 @@ V.apps=gate(()=>{const a=newest(D.applications.filter(x=>x.applicant===db.me));r
 V.myjobs=gate(()=>{const a=newest(D.listings.filter(l=>l.owner===db.me&&l.type==='job'));return head(t('myJobs'))+`<div class="pad" style="padding:12px 16px"><button class="btn w" data-a="newAd" data-id="job">${ic('plus')}${t('pJob')}</button></div><div class="list">${a.map(l=>`<div class="box"><b>${esc(l.title)}</b><div class="meta">${t(l.attrs.jtype)} · ${l.views} ${t('views')} · ${t(l.status)==='active'?'✓':t(l.status)}</div><div class="acts" style="margin-top:8px"><button class="btn sm" data-a="applicants" data-id="${l.id}">${t('applicants')} (${D.applications.filter(x=>x.listing_id===l.id).length})</button><button class="btn sm gh" data-a="edit" data-id="${l.id}">✎</button><button class="btn sm gh" data-a="status" data-id="${l.id}">${t(l.status==='active'?'markSold':'relist')}</button></div></div>`).join('')}</div>${a.length?'':empty()}`});
 V.applicants=gate(({id})=>{const l=byId(id);if(!l||l.owner!==db.me)return head('')+empty();const a=D.applications.filter(x=>x.listing_id===id);return head(t('applicants'))+`<p class="pad meta" style="padding-top:10px">${esc(l.title)}</p><div class="list" style="padding-top:10px">${a.map(x=>`<div class="box"><b>${esc(x.name)}</b><div class="meta"><bdi dir="ltr">${esc(x.phone)}</bdi> · ${ago(x.created_at)}</div><p dir="auto">${esc(x.note)}</p><div class="acts" style="margin-top:8px"><button class="btn sm gh" data-a="cv" data-id="${x.id}">${ic('doc')}${esc(x.cv_name)}</button><button class="btn sm gh" data-a="chat" data-id="${x.applicant}" data-l="${id}">${ic('chat')}</button></div><div class="acts" style="margin-top:8px">${['pending','shortlisted','rejected'].map(s=>`<button class="chip ${x.status===s?'on':''}" data-a="appStatus" data-id="${x.id}" data-l="${s}">${t(s)}</button>`).join('')}</div></div>`).join('')}</div>${a.length?'':empty()}`});
 V.notifs=gate(()=>{const a=newest(D.notifications.filter(n=>n.user_id===db.me));return head(t('notifications'))+a.map(n=>`<button class="conv" data-a="notif" data-id="${n.id}"><div class="av" style="${n.read?'background:var(--bg)':''}">${ic('bell')}</div><div class="b"><b>${t(n.kind)}</b><div class="meta t1">${esc(n.ref.peer?user(n.ref.peer).name:byId(n.ref.listing)?.title||'')}</div></div><small class="meta">${ago(n.created_at)}</small></button>`).join('')+(a.length?'':empty())});
-V.settings=()=>head(t('settings'))+`<div class="form"><label class="f">${t('language')}<select data-ch="lang">${Object.entries(LANGS).map(([k,v])=>opt(k,lang,v[0])).join('')}</select></label><label class="f">${t('currency')}<select data-ch="cur">${opt('IQD',cur,'IQD — دینار')}${opt('USD',cur,'USD — $')}</select></label><label class="f">${t('rate')}<input type="number" min="1" data-ch="rate" value="${rate}"></label><label class="f">${t('location')}<span class="inp">${citySel()}</span></label></div>`;
+V.settings=()=>head(t('settings'))+`<div class="form">${pickCtl('lang',t('language'),Object.entries(LANGS).map(([k,v])=>[k,v[0]]),lang,{any:false,ch:'lang'})}${pickCtl('cur',t('currency'),[['IQD','IQD — دینار'],['USD','USD — $']],cur,{any:false,ch:'cur'})}<label class="f">${t('rate')}<input data-num inputmode="decimal" data-ch="rate" value="${rate}"></label><label class="f">${t('location')}<span class="inp">${citySel()}</span></label></div>`;
 V.help=()=>head(t('help'))+`<div class="form"><div class="box">${t('helpText')}</div><div class="box">${logo()}<p>${t('slogan1')} ${t('slogan2')}.</p><p class="meta">${t('bsub')}</p></div></div>`;
 V.auth=({mode='in'}={})=>head(t(mode==='in'?'login':'signup'))+`<form class="form" data-form="auth" data-mode="${mode}"><div style="display:flex;justify-content:center">${logo()}</div>${db.demo?`<p class="note">${t('demoMode')}</p>`:''}${mode==='up'?finp('name',t('name'),'','text','required autocomplete="name"'):''}${finp('email',t('email'),'','email','required autocomplete="email"')}${db.demo?'':finp('password',t('password'),'','password','required minlength="8"')}${mode==='up'?finp('phone',t('phone'),'','tel')+fsel('city',t('location'),cityOpts(),city||'Erbil',false):''}<button class="btn" type="submit">${t(mode==='in'?'login':'signup')}</button><button class="btn gh" type="button" data-a="authMode" data-id="${mode==='in'?'up':'in'}">${t(mode==='in'?'signup':'login')}</button>${db.demo?`<button class="btn dk" type="button" data-a="demo" data-id="u-demo">${t('demoUser')}</button><button class="btn dk" type="button" data-a="demo" data-id="u-admin">${t('demoAdmin')}</button>`:''}</form>`;
 V.editProfile=gate(()=>{const u=me();return head(t('profile'))+`<form class="form" data-form="profile"><label class="up">${ic('clip')}<div>${u.avatar?'✓ ':''}${t('photo')}</div><input type="file" accept="image/*" hidden data-ch="avatar"></label>${finp('name',t('name'),u.name,'text','required')}${finp('phone',t('phone'),u.phone,'tel')}${fsel('city',t('location'),cityOpts(),u.city,false)}${finp('company',t('company'),u.company)}<label class="f">${t('bio')}<textarea name="bio" rows="3" dir="auto">${esc(u.bio)}</textarea></label><button class="btn" type="submit">${t('save')}</button></form>`});
@@ -803,12 +826,14 @@ const C={
 async function submit(form,btn){if(!form.reportValidity()||btn?.disabled)return;const f=Object.fromEntries([...new FormData(form)].filter(([,v])=>typeof v==='string'));
   if(btn)btn.disabled=true;try{await FORMS[form.dataset.form](f,form)}catch(e){fail(e)}finally{if(btn)btn.disabled=false}}
 document.addEventListener('click',e=>{const s=e.target.closest('form[data-form] [type=submit]');if(s){e.preventDefault();return submit(s.form,s)}
+  const pk=e.target.closest('[data-pick]');if(pk){e.preventDefault();openPick(pk);return}
   const el=e.target.closest('[data-a]');if(!el)return;e.preventDefault();Promise.resolve(A[el.dataset.a](el.dataset.id,el)).catch(fail)});
 document.addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const el=e.target;
   if(e.key==='Enter'&&el.tagName==='INPUT'&&el.form?.dataset.form){e.preventDefault();submit(el.form,$('[type=submit]',el.form))}
   else if(el.matches?.('[data-a][tabindex]')){e.preventDefault();el.click()}});
 document.addEventListener('input',e=>{if(e.target.dataset.in==='q'){const{type}=R.p;filt(type).q=e.target.value;$('#res').innerHTML=resultHTML(type)}});
+document.addEventListener('input',e=>{if(e.target.dataset?.num!==undefined)e.target.value=e.target.value.replace(/[^0-9.]/g,'')});
 document.addEventListener('change',e=>{const k=e.target.dataset.ch;if(k)Promise.resolve(C[k](e.target.value,e.target)).catch(fail)});
 
 function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'||lang==='ckb'?'rtl':'ltr'}
@@ -819,6 +844,26 @@ async function start(){applyLang();app.innerHTML='<div class="spin" role="progre
   render();const m=location.hash.match(/^#ad=(.+)$/);if(m&&byId(m[1]))go('listing',{id:m[1]});
   addEventListener('storage',sync);if(!db.demo)setInterval(sync,4000)}
 start();
+
+/* app-style picker: a field button that opens a bottom sheet (replaces native selects) */
+function pickCtl(name,label,opts,val,{any=true,ch='',cls=''}={}){
+  const norm=opts.map(o=>Array.isArray(o)?o:[o,t(o)]);
+  const all=any?[['',t('all')],...norm]:norm;
+  const cur=all.find(([v])=>String(v)===String(val??''))||all[0];
+  return `<div class="pk ${cls}"><span class="fl">${label}</span><input type="hidden" name="${esc(name)}" value="${esc(cur[0])}"${ch?` data-ch="${ch}"`:''}><button type="button" class="pkb" data-pick data-title="${esc(label)}" data-opts="${esc(JSON.stringify(all))}"><span class="pkv">${esc(cur[1])}</span></button></div>`}
+function openPick(btn){
+  // A separate sheet stacked on top. It must not use modal(), which removes the open filter dialog.
+  const box=btn.closest('.pk'),inp=box.querySelector('input[type=hidden]'),opts=JSON.parse(btn.dataset.opts);
+  const d=document.createElement('dialog');d.className='sheet';
+  d.innerHTML=`<div class="sheet-h"><b>${esc(btn.dataset.title)}</b></div><div class="sheet-l">${opts.map(([v,l])=>`<button type="button" class="srow${String(v)===String(inp.value)?' on':''}" data-pv="${esc(v)}"><span>${esc(l)}</span><i></i></button>`).join('')}</div>`;
+  document.body.append(d);
+  d.addEventListener('click',e=>{if(e.target===d)d.close()});
+  d.addEventListener('close',()=>d.remove());
+  d.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{
+    inp.value=b.dataset.pv;box.querySelector('.pkv').textContent=b.querySelector('span').textContent;
+    d.close();inp.dispatchEvent(new Event('change',{bubbles:true}))});
+  d.showModal();
+}
 
 </script>
 </body>
