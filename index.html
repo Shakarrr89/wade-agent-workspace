@@ -466,7 +466,7 @@ function KCMap(el,o={}){
     el.append(box,ui);
     card=null;if(mode==='browse'){card=document.createElement('div');card.className='mbot';el.append(card)}
     if(!window.maplibregl)return fail('mapFailed','MapLibre did not load');
-    const key=window.KC_CONFIG?.mapTilerKey;
+    const key=window.KC_CONFIG?.mapTilerKey||window.KC_MAP_KEY; // Android injects KC_MAP_KEY from Gradle
     if(!key)return fail('mapNotConfigured','no MapTiler key at build time');
     try{
       map=new maplibregl.Map({container:box,style:`https://api.maptiler.com/maps/streets-v2/style.json?key=${encodeURIComponent(key)}`,
