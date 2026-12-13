@@ -834,8 +834,8 @@ clip:'<path class="f" fill-rule="evenodd" d="M4 7h4l2-3h4l2 3h4v13H4zM12 9a4.300
 locate:'<path d="M12 6a6 6 0 100 12 6 6 0 000-12zM12 2v4M12 18v4M2 12h4M18 12h4"/><circle class="gf" cx="12" cy="12" r="2.4"/>',mic:'<rect class="f" x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',micOff:'<path d="M9 9V6a3 3 0 0 1 5.6-1.5M15 11.2V6M5.5 11a6.5 6.5 0 0 0 11 4.6M12 17.5V21M8.5 21h7"/><path d="M3.5 3.5l17 17"/>',phone:'<path class="f" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/>'};
 const NUDGE={building:'0 -1.25',home:'0 -1.5',search:'-.25 -.25',user:'0 -.4',bell:'0 .45',pin:'0 .25',car:'0 -1.25',job:'0 -1.25',product:'0 -.75',list:'.75 0',out:'.5 0',doc:'-.5 0'};
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${NUDGE[n]?`<g transform="translate(${NUDGE[n]})">${P[n]}</g>`:P[n]}</svg>`;
-const LOGO=`<img class="logo-img" src="${BRAND.mark||window.KC_MARK}" alt="KurdConnect">`;
-const logo=(big=false)=>big?`<img class="logo-full" src="${BRAND.full||window.KC_LOGO}" alt="KurdConnect">`:`<div class="logo" translate="no">${LOGO}</div>`;
+const LOGO=()=>`<img class="logo-img" src="${BRAND.mark||window.KC_MARK}" alt="KurdConnect">`;
+const logo=(big=false)=>big?`<img class="logo-full" src="${BRAND.full||window.KC_LOGO}" alt="KurdConnect">`:`<div class="logo" translate="no">${LOGO()}</div>`;
 let FLAG='<svg viewBox="0 0 60 40" width="33" height="22" role="img" aria-label="Kurdistan flag"><path fill="#ED2024" d="M0 0h60v13.4H0z"/><path fill="#fff" d="M0 13.3h60v13.4H0z"/><path fill="#278E43" d="M0 26.6h60V40H0z"/><path fill="#FEBD11" d="';
 {let d='';for(let i=0;i<42;i++){const a=i*Math.PI/21-Math.PI/2,r=i%2?5.6:10;d+=(i?'L':'M')+(30+r*Math.cos(a)).toFixed(2)+' '+(20+r*Math.sin(a)).toFixed(2)}FLAG+=d+'z"/></svg>'}
 
