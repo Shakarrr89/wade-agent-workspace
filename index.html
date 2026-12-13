@@ -493,6 +493,8 @@ h1 .bl,h2 .bl{width:30px;height:30px;vertical-align:-8px}
   button,[data-a],[role=button]{cursor:pointer}
 }
 :focus-visible{outline:2px solid #F2B616;outline-offset:2px}
+.pendbar{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:10px 16px 0;padding:12px 14px;border-radius:16px;background:linear-gradient(150deg,#F2B616,#E5A50A);color:#032F16;font-weight:700;text-align:start;box-shadow:0 4px 14px rgba(229,165,10,.35)}
+.pendbar .i{width:22px;height:22px;flex:none}.pendbar span{flex:1}.pendbar b{font-size:20px}
 </style>
 </head>
 <body>
@@ -585,8 +587,9 @@ const Local={
   async insert(t,row){row={id:uid(),created_at:new Date().toISOString(),...row};
     this.write(d=>{d[t].push(row);const note=(user_id,kind,ref)=>d.notifications.push({id:uid(),user_id,kind,ref,read:false,created_at:row.created_at});
       if(t==='messages')note(row.recipient,'nMessage',{peer:row.sender,listing:row.listing_id});
+      if(t==='listings'&&row.status==='pending')for(const a of d.profiles.filter(p=>p.role==='admin'&&p.id!==row.owner))note(a.id,'nPending',{listing:row.id});
       if(t==='applications'){const l=d.listings.find(x=>x.id===row.listing_id);if(l)note(l.owner,'nApply',{listing:l.id})}});return row},
-  async update(t,id,patch){this.write(d=>{const r=d[t].find(x=>x.id===id);if(!r)return;Object.assign(r,patch);
+  async update(t,id,patch){this.write(d=>{const r=d[t].find(x=>x.id===id);if(!r)return;const was=r.status;Object.assign(r,patch);const nt=(u,k)=>d.notifications.push({id:uid(),user_id:u,kind:k,ref:{listing:r.id},read:false,created_at:new Date().toISOString()});if(t==='listings'&&was==='pending'&&['active','rejected'].includes(patch.status))nt(r.owner,patch.status==='active'?'nApproved':'nRejected');if(t==='listings'&&patch.status==='pending'&&was!=='pending')for(const a of d.profiles.filter(p=>p.role==='admin'))nt(a.id,'nPending');
       if(t==='applications'&&patch.status)d.notifications.push({id:uid(),user_id:r.applicant,kind:'nStatus',ref:{listing:r.listing_id},read:false,created_at:new Date().toISOString()})})},
   async remove(t,id){this.write(d=>{d[t]=d[t].filter(x=>x.id!==id);if(t==='listings')for(const k of ['favorites','applications'])d[k]=d[k].filter(x=>x.listing_id!==id)})},
   async delUser(id){this.write(d=>{d.profiles=d.profiles.filter(x=>x.id!==id);d.listings=d.listings.filter(x=>x.owner!==id)})},
@@ -814,10 +817,12 @@ T.cropOrig=['Original','ڕەسەن','الأصلي','Orîjînal'];
 T.demoMode=['Test mode: no server connected, data is saved on this device only. The first account becomes the admin.','دۆخی تاقیکردنەوە: سێرڤەر نەبەستراوە، زانیارییەکان تەنها لەم ئامێرەدا دەمێننەوە. یەکەم هەژمار دەبێتە بەڕێوەبەر.','وضع الاختبار: لا يوجد خادم، تُحفظ البيانات على هذا الجهاز فقط. أول حساب يصبح المدير.','Moda test: server nehatiye girêdan, dane tenê li ser vê amûrê tên tomarkirin. Hesabê yekem dibe admin.'];
 T.approvals=['Approvals','پەسەندکردن','الموافقات','Pejirandin'];T.a_ok=['Approve','پەسەندکردن','موافقة','Bipejirîne'];T.a_no=['Reject','ڕەتکردنەوە','رفض','Red bike'];T.a_adm=['Make admin','بیکە بەڕێوەبەر','تعيين كمدير','Bike admin'];T.a_rm=['Remove admin','لابردنی بەڕێوەبەر','إزالة المدير','Admin ji holê rake'];
 T.pendMsg=['Sent for review. Your post will appear after the admin approves it.','نێردرا بۆ پێداچوونەوە. ڕیکلامەکەت دوای پەسەندکردنی بەڕێوەبەر دەردەکەوێت.','أُرسل للمراجعة. سيظهر إعلانك بعد موافقة المدير.','Ji bo nirxandinê hate şandin. Piştî pejirandina admin dê xuya bibe.'];T.pendWait=['This post is waiting for admin approval.','ئەم ڕیکلامە چاوەڕێی پەسەندکردنی بەڕێوەبەرە.','هذا الإعلان بانتظار موافقة المدير.','Ev ragihandin li benda pejirandina admin e.'];
+T.nApproved=['Your post was approved','پۆستەکەت پەسەندکرا','تمت الموافقة على إعلانك','Ragihandina we hate pejirandin'];T.nRejected=['Your post was not approved','پۆستەکەت پەسەند نەکرا','لم تتم الموافقة على إعلانك','Ragihandina we nehat pejirandin'];T.nPending=['New post waiting for approval','پۆستی نوێ چاوەڕێی پەسەندکردنە','إعلان جديد بانتظار الموافقة','Ragihandineke nû li benda pejirandinê ye'];T.nPendingN=['post(s) waiting for your approval','پۆست چاوەڕێی پەسەندکردنی تۆیە','إعلان بانتظار موافقتك','ragihandin li benda pejirandina te ne'];
 const t=k=>T[k]?.[LANGS[lang][1]]||T[k]?.[0]||k;
 const cityName=n=>!CITY[n]?n:lang==='en'?n:CITY[n][{ckb:0,ar:1,kmr:2}[lang]];
 const me=()=>D.profiles.find(p=>p.id===db.me),user=id=>D.profiles.find(p=>p.id===id)||{id,name:'—'},byId=id=>D.listings.find(l=>l.id===id);
 const isAdmin=()=>me()?.role==='admin';
+const pendingN=()=>isAdmin()?D.listings.filter(l=>l.status==='pending').length:0;
 const active=()=>D.listings.filter(l=>l.status==='active'&&!user(l.owner).banned);
 const newest=a=>[...a].sort((x,y)=>y.created_at.localeCompare(x.created_at));
 const isFav=id=>D.favorites.some(f=>f.user_id===db.me&&f.listing_id===id);
@@ -1079,7 +1084,7 @@ V.home=()=>{const all=newest(active()),inCity=city?all.filter(l=>l.city===city):
   const rec=[...pool].filter(l=>l.owner!==db.me).sort((a,b)=>(likes[b.category]||0)-(likes[a.category]||0)||b.views-a.views).slice(0,4);
   const feat=pool.filter(l=>l.featured);
   return `<header class="top"><img class="home-mini" src="${window.KC_HOME}" alt="KurdConnect"><div class="loc">${ic('pin')}${citySel(true)}</div><button class="ib" data-a="go" data-id="notifs" aria-label="${t('notifications')}">${ic('bell')}${badge(unreadN())}</button></header>
-  <div class="hero" style="--img:url(${PHOTOS.citadel})"><h2>${t('hero')}</h2><button class="search" data-a="find">${ic('search')}<span class="t1">${t('searchPh')}</span></button></div>
+  ${pendingN()?`<button class="pendbar" data-a="approveGo">${ic('shield')}<span>${pendingN()} ${t('nPendingN')}</span><b>›</b></button>`:''}<div class="hero" style="--img:url(${PHOTOS.citadel})"><h2>${t('hero')}</h2><button class="search" data-a="find">${ic('search')}<span class="t1">${t('searchPh')}</span></button></div>
   <div class="sheet-top"><div class="cats">${Object.entries(TYPEKEY).map(([k,v])=>`<button class="cat" data-a="cat" data-id="${k}"><span>${ic(k)}</span>${t(v)}</button>`).join('')}</div></div>
   ${section(t('featured'),`<div class="row">${(feat.length?feat:all.filter(l=>l.featured)).map(card).join('')}</div>`,'all')}
   <div class="banner" style="--img:url(${PHOTOS.citadel})"><div>${FLAG}<h4>${t('slogan1')}<b>${t('slogan2')}</b></h4><small>${t('bsub')}</small></div><div class="pic"></div></div>
@@ -1207,7 +1212,7 @@ V.profile=()=>{const u=me();const item=(v,icon,label,extra='',cls='')=>`<button 
   ${u?`<button class="lnk" data-a="go" data-id="editProfile">${t('viewProfile')} ›</button>`:`<button class="btn" style="color:var(--ink);margin-top:10px" data-a="go" data-id="auth">${t('login')}</button>`}
   </div><div class="menu">${item('mine','property',t('myListings'))}${item('chats','chat',t('myMessages'),badge(unread()))}${item('favs','heart',t('myFavs'))}${item('apps','doc',t('myApps'))}${item('myjobs','job',t('myJobs'))}</div>
   <div class="menu">${item('post','plus',t('postListing'),'','post')}</div>
-  <div class="menu">${item('notifs','bell',t('notifications'),badge(unreadN()))}${item('settings','globe',t('language'),`<span style="margin-inline-start:auto;font-size:12px;opacity:.6">${LANGS[lang][0]}</span>`)}${item('settings','gear',t('settings'))}${item('help','help',t('help'))}${isAdmin()?item('admin','shield',t('admin')):''}</div>
+  <div class="menu">${item('notifs','bell',t('notifications'),badge(unreadN()))}${item('settings','globe',t('language'),`<span style="margin-inline-start:auto;font-size:12px;opacity:.6">${LANGS[lang][0]}</span>`)}${item('settings','gear',t('settings'))}${item('help','help',t('help'))}${isAdmin()?item('admin','shield',t('admin'),badge(pendingN())):''}</div>
   ${u?`<div class="menu"><button data-a="logout">${ic('out','flip')}<span>${t('logout')}</span></button></div>`:''}</div>`};
 const gate=fn=>p=>db.me?fn(p):head(t('login'))+needLogin();
 V.mine=gate(()=>{const a=newest(D.listings.filter(l=>l.owner===db.me));return head(t('myListings'))+`<div class="list" style="padding-top:12px">${a.map(l=>`<div class="box">${l.type==='job'?jobCard(l).replace('class="job"','class="job" style="box-shadow:none;padding:0"'):`<button class="lp" style="border:0;padding:0" data-a="open" data-id="${l.id}"><img src="${img0(l)}" alt=""><div style="flex:1;min-width:0"><div class="t1">${ttl(l)}</div><div class="price">${money(l)}</div></div></button>`}<div class="acts" style="margin-top:10px"><span class="chip">${l.status==='active'?l.views+' '+t('views'):t(l.status)}</span><button class="btn sm gh" data-a="edit" data-id="${l.id}">✎</button>${['removed','pending','rejected'].includes(l.status)?'':`<button class="btn sm" data-a="status" data-id="${l.id}">${t(l.status==='active'?'markSold':'relist')}</button>`}<button class="btn sm red" data-a="delAd" data-id="${l.id}">${t('del')}</button></div></div>`).join('')}</div>${a.length?'':empty(t('none'),`<button class="btn" data-a="go" data-id="post">${t('postListing')}</button>`)}`});
@@ -1349,8 +1354,9 @@ const A={
   authMode:id=>{R={v:'auth',p:{mode:id}};render()},
   demo:async id=>{await db.demoLogin(id);await refresh(false);stack=[];R={v:'profile',p:{}};render()},
   logout:async()=>{await db.signOut();await refresh(false);stack=[];R={v:'home',p:{}};render()},
-  notif:async id=>{const n=D.notifications.find(n=>n.id===id);if(!n.read){await db.update('notifications',id,{read:true});n.read=true}if(n.kind==='nMessage')go('chat',{peer:n.ref.peer,lid:n.ref.listing||''});else if(n.kind==='nApply')go('applicants',{id:n.ref.listing});else go('apps')},
+  notif:async id=>{const n=D.notifications.find(n=>n.id===id);if(!n.read){await db.update('notifications',id,{read:true});n.read=true}if(n.kind==='nMessage')go('chat',{peer:n.ref.peer,lid:n.ref.listing||''});else if(n.kind==='nApply')go('applicants',{id:n.ref.listing});else if(n.kind==='nApproved'||n.kind==='nRejected')go(byId(n.ref.listing)?'listing':'mine',{id:n.ref.listing});else if(n.kind==='nPending'){adminTab='approvals';go('admin')}else go('apps')},
   atab:id=>{adminTab=id;render(true)},adType:id=>{adType=id;render(true)},
+  approveGo:()=>{adminTab='approvals';go('admin')},
   approve:async id=>{await db.update('listings',id,{status:'active'});await refresh();toast(t('saved'))},
   reject:async id=>{await db.update('listings',id,{status:'rejected'});await refresh()},
   adminRole:async id=>{if(id===db.me)return;await db.update('profiles',id,{role:user(id).role==='admin'?'user':'admin'});await refresh()},
@@ -1453,7 +1459,7 @@ function openPick(btn){
   if(!JSON.parse(btn.dataset.opts).length)return toast(t('brandFirst'));
   const d=document.createElement('dialog');d.className='sheet';if(JSON.parse(btn.dataset.opts).length>10)d.classList.add('tall');
   d.innerHTML=`<div class="sheet-h"><b>${esc(btn.dataset.title)}</b></div>${opts.length>10?`<div class="sheet-s"><input type="search" placeholder="${t('typeSearch')}" autocomplete="off"></div>`:''}<div class="sheet-l">${opts.map(([v,l])=>`<button type="button" class="srow${String(v)===String(inp.value)?' on':''}" data-pv="${esc(v)}" data-n="${esc(l)}">${inp.name==='brand'?logoHTML(v):''}<span>${esc(l)}</span><i></i></button>`).join('')}</div>`;
-  document.body.append(d);
+  documenhtmlt.body.append(d);
   d.addEventListener('click',e=>{if(e.target===d)dismiss(d)});
   d.addEventListener('cancel',e=>{e.preventDefault();dismiss(d)});
   d.addEventListener('close',()=>d.remove());
@@ -1466,4 +1472,4 @@ function openPick(btn){
 
 </script>
 </body>
-</html>
+</>
