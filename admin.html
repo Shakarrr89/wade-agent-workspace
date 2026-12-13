@@ -71,6 +71,14 @@ dialog::backdrop{background:rgba(10,20,15,.5)}
 .toast{position:fixed;bottom:22px;right:22px;background:var(--gd);color:#fff;padding:11px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
 .toast.on{opacity:1}
 @media(max-width:1000px){.shell{grid-template-columns:1fr}aside{position:relative;height:auto}.grid2{grid-template-columns:1fr}.row .k{min-width:0}}
+
+/* picture editor */
+dialog.imgedit{width:min(640px,96vw)}
+.ie-wrap{background:#111;border-radius:12px;overflow:hidden;display:flex;justify-content:center}
+.ie-wrap canvas{width:100%;max-width:560px;height:auto;display:block;touch-action:none;cursor:grab}
+.ie-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:12px 0 4px}
+.ie-bar .field{margin:0}
+.ie-bar select{min-width:150px}
 </style>
 </head>
 <body>
@@ -498,6 +506,86 @@ async function openCv(a) {
 }
 
 /* ---------- views and actions ---------- */
+/* ---------- picture editor: rotate, crop, zoom, resize, format. Opens before every upload. ---------- */
+const SHAPES = [['free', 'Free'], ['1', 'Square 1:1'], ['2', 'Slider 2:1'], ['1.7778', 'Wide 16:9'], ['1.3333', 'Standard 4:3'], ['3', 'Banner 3:1'], ['0.75', 'Portrait 3:4']];
+function editImage(file, opts = {}) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { openEditor(img, opts, resolve, reject); URL.revokeObjectURL(url); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read this picture.')); };
+    img.src = url;
+  });
+}
+function openEditor(img, opts, resolve, reject) {
+  const PW = 560, PH = 420, PAD = 24;
+  const d = document.createElement('dialog'); d.className = 'imgedit';
+  const shapeSel = opts.aspect === undefined ? 'free' : String(opts.aspect);
+  d.innerHTML = `<h3 style="margin:0 0 10px">Edit picture before upload</h3>
+    <div class="ie-wrap"><canvas width="${PW}" height="${PH}"></canvas></div>
+    <div class="ie-bar">
+      <button class="btn sm gh" type="button" data-rot="-90">⟲ Rotate left</button>
+      <button class="btn sm gh" type="button" data-rot="90">⟳ Rotate right</button>
+      <label class="field" style="flex:1;min-width:150px">Zoom <input type="range" min="1" max="4" step="0.01" value="1" data-zoom></label>
+      <label class="field">Shape <select data-shape>${SHAPES.map(([v, l]) => `<option value="${v}" ${v === shapeSel ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="field">Size <select data-size>${[['0', 'Original size'], ['1600', 'Large (1600 px wide)'], ['1000', 'Medium (1000 px wide)'], ['600', 'Small (600 px wide)'], ['400', 'Tiny (400 px wide)']].map(([v, l]) => `<option value="${v}" ${v === String(opts.maxW || 0) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="field">Format <select data-type>${[['image/jpeg', 'JPEG (photos)'], ['image/png', 'PNG (keeps transparent background)']].map(([v, l]) => `<option value="${v}" ${v === (opts.type || 'image/jpeg') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    </div>
+    <p class="muted" style="margin:0 0 8px">Drag the picture to position it inside the frame. Zoom and rotate first if needed.</p>
+    <div class="acts" style="justify-content:flex-end"><button class="btn gh" type="button" data-cancel>Cancel</button><button class="btn" type="button" data-ok>Use this picture</button></div>`;
+  document.body.append(d);
+  const cv = d.querySelector('canvas'), cx2 = cv.getContext('2d');
+  let rot = 0, zoom = 1, ox = 0, oy = 0, drag = null;
+  const aspect = () => { const v = d.querySelector('[data-shape]').value; return v === 'free' ? null : parseFloat(v); };
+  function frame() {
+    const mw = PW - PAD * 2, mh = PH - PAD * 2, a = aspect();
+    if (!a) return { fw: mw, fh: mh };
+    let fw = mw, fh = fw / a;
+    if (fh > mh) { fh = mh; fw = fh * a; }
+    return { fw, fh };
+  }
+  function geom() {
+    const { fw, fh } = frame();
+    const rw = rot % 180 === 0 ? img.width : img.height, rh = rot % 180 === 0 ? img.height : img.width;
+    const k = Math.max(fw / rw, fh / rh) * zoom;
+    const maxX = Math.max(0, (rw * k - fw) / 2), maxY = Math.max(0, (rh * k - fh) / 2);
+    ox = Math.max(-maxX, Math.min(maxX, ox)); oy = Math.max(-maxY, Math.min(maxY, oy));
+    return { fw, fh, k };
+  }
+  function draw() {
+    const { fw, fh, k } = geom(), cx = PW / 2, cy = PH / 2;
+    cx2.fillStyle = '#111'; cx2.fillRect(0, 0, PW, PH);
+    cx2.save(); cx2.translate(cx + ox, cy + oy); cx2.rotate(rot * Math.PI / 180);
+    cx2.drawImage(img, -img.width / 2 * k, -img.height / 2 * k, img.width * k, img.height * k); cx2.restore();
+    cx2.fillStyle = 'rgba(0,0,0,.55)'; cx2.beginPath(); cx2.rect(0, 0, PW, PH); cx2.rect(cx - fw / 2, cy - fh / 2, fw, fh); cx2.fill('evenodd');
+    cx2.strokeStyle = '#F2B616'; cx2.lineWidth = 2; cx2.strokeRect(cx - fw / 2, cy - fh / 2, fw, fh);
+  }
+  function exportImage() {
+    const { fw, fh, k } = geom(), type = d.querySelector('[data-type]').value, maxW = +d.querySelector('[data-size]').value || 0;
+    const fullW = Math.round(fw / k), ow = maxW ? Math.min(maxW, fullW) : fullW, scale = ow / fw, oh = Math.round(fh * scale);
+    const c = document.createElement('canvas'); c.width = ow; c.height = oh;
+    const x = c.getContext('2d');
+    if (type === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, ow, oh); }
+    x.translate(ow / 2 + ox * scale, oh / 2 + oy * scale); x.rotate(rot * Math.PI / 180);
+    x.drawImage(img, -img.width / 2 * k * scale, -img.height / 2 * k * scale, img.width * k * scale, img.height * k * scale);
+    c.toBlob(blob => blob ? resolve({ blob, type, ext: type === 'image/png' ? 'png' : 'jpg' }) : reject(new Error('Could not prepare the picture.')), type, 0.92);
+  }
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, ox, oy }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect(), sx = PW / r.width, sy = PH / r.height; ox = drag.ox + (e.clientX - drag.x) * sx; oy = drag.oy + (e.clientY - drag.y) * sy; draw(); });
+  cv.addEventListener('pointerup', () => { drag = null; });
+  cv.addEventListener('pointercancel', () => { drag = null; });
+  d.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => { rot = (rot + +b.dataset.rot + 360) % 360; ox = 0; oy = 0; draw(); });
+  d.querySelector('[data-zoom]').oninput = e => { zoom = +e.target.value; draw(); };
+  d.querySelector('[data-shape]').onchange = () => { ox = 0; oy = 0; draw(); };
+  d.querySelector('[data-ok]').onclick = () => { try { exportImage(); } catch (err) { reject(err); } d.close(); };
+  d.querySelector('[data-cancel]').onclick = () => { d.close(); reject(new Error('cancelled')); };
+  d.addEventListener('close', () => { d.remove(); });
+  draw(); d.showModal();
+}
+async function uploadBytes(bucket, name, out) {
+  const r = await fetch(`${BASE()}/storage/v1/object/${bucket}/${name}`, { method: 'POST', headers: { apikey: CFG.anonKey, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': out.type }, body: out.blob });
+  if (!r.ok) throw new Error('Upload failed: ' + (await r.text()).slice(0, 140));
+}
+
 /* ---------- home photo slider ---------- */
 function bannersDraft() { if (!BN) { const c = S.banners || {}; BN = { slides: (c.slides || []).map(x => ({ ...x })), seconds: c.seconds || 4 }; } return BN; }
 function vBanners() {
@@ -522,9 +610,12 @@ async function uploadSlides(files) {
   if (!files || !files.length) return;
   const d = bannersDraft();
   for (const f of files) {
-    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-    const r = await fetch(`${BASE()}/storage/v1/object/banners/${name}`, { method: 'POST', headers: { apikey: CFG.anonKey, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': f.type || 'image/jpeg' }, body: f });
-    if (!r.ok) { toast('Upload failed: ' + (await r.text()).slice(0, 140)); continue; }
+    let out;
+    try { out = await editImage(f, { aspect: '2', maxW: 1600, type: 'image/jpeg' }); }
+    catch (err) { if (err.message !== 'cancelled') toast(err.message); continue; }
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${out.ext}`;
+    try { await uploadBytes('banners', name, out); }
+    catch (err) { toast(err.message); continue; }
     d.slides.push({ id: name, img: `${BASE()}/storage/v1/object/public/banners/${name}`, title: '', link: '', active: true, order: d.slides.length });
   }
   const input = $('#bupload'); if (input) input.value = '';
@@ -568,12 +659,13 @@ function vBrand() {
     <div class="acts" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="brSave">Save brand</button></div></div>`;
 }
 async function uploadBrand(key, file) {
-  const ext = (file.name.split('.').pop() || 'png').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'png';
-  const name = `${key}-${Date.now()}.${ext}`;
-  const r = await fetch(`${BASE()}/storage/v1/object/branding/${name}`, { method: 'POST', headers: { apikey: CFG.anonKey, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': file.type || 'image/png' }, body: file });
-  if (!r.ok) throw new Error('Upload failed: ' + (await r.text()).slice(0, 140));
+  const LOGO_KEYS = ['home', 'mark', 'full'];
+  const cfg = { home: { maxW: 600, type: 'image/png', aspect: null }, mark: { maxW: 800, type: 'image/png', aspect: null }, full: { maxW: 900, type: 'image/png', aspect: null }, hero: { maxW: 1600, type: 'image/jpeg', aspect: '1.7778' }, banner: { maxW: 1600, type: 'image/jpeg', aspect: '3' } }[key] || { maxW: 1600, type: 'image/jpeg' };
+  const out = await editImage(file, { aspect: cfg.aspect === null ? undefined : cfg.aspect, maxW: cfg.maxW, type: cfg.type });
+  const name = `${key}-${Date.now()}.${out.ext}`;
+  await uploadBytes('branding', name, out);
   brandDraft().images[key] = `${BASE()}/storage/v1/object/public/branding/${name}`;
-  render(); toast('Picture uploaded. Press Save brand to apply it.');
+  render(); toast('Picture ready. Press Save brand to apply it.');
 }
 async function saveBrand() {
   const d = brandDraft();
