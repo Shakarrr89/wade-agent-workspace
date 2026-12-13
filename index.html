@@ -1115,15 +1115,20 @@ V.home=()=>{const all=newest(active()),inCity=city?all.filter(l=>l.city===city):
   const seen=LS.get('kc-seen')||[],likes={};[...D.favorites.filter(f=>f.user_id===db.me).map(f=>f.listing_id),...seen].forEach(id=>{const l=byId(id);if(l)likes[l.category]=(likes[l.category]||0)+1});
   const rec=[...pool].filter(l=>l.owner!==db.me).sort((a,b)=>(likes[b.category]||0)-(likes[a.category]||0)||b.views-a.views).slice(0,4);
   const feat=pool.filter(l=>l.featured);
+  const SEC={
+    hero:`<div class="hero" style="--img:url(${PHOTOS.citadel})"><h2>${t('hero')}</h2><button class="search" data-a="find">${ic('search')}<span class="t1">${t('searchPh')}</span></button></div>`,
+    cats:`<div class="sheet-top"><div class="cats">${Object.entries(TYPEKEY).map(([k,v])=>`<button class="cat" data-a="cat" data-id="${k}"><span>${ic(k)}</span>${t(v)}</button>`).join('')}</div></div>`,
+    featured:section(t('featured'),`<div class="row">${(feat.length?feat:all.filter(l=>l.featured)).map(card).join('')}</div>`,'all'),
+    banner:`<div class="banner" style="--img:url(${PHOTOS.citadel})"><div>${FLAG}<h4>${t('slogan1')}<b>${t('slogan2')}</b></h4><small>${t('bsub')}</small></div><div class="pic"></div></div>`,
+    popular:section(t('popular'),`<div class="chips">${['phones','house','car','apartment','furniture','computers','electronics','services'].map(c=>`<button class="chip" data-a="pop" data-id="${c}">${t(c)}</button>`).join('')}</div>`),
+    recent:section(t('recent'),listOf(pool.filter(l=>l.type!=='job').slice(0,4)),'all'),
+    jobs:section(t('jobs'),`<div class="list">${pool.filter(l=>l.type==='job').slice(0,2).map(jobCard).join('')}</div>`,'job'),
+    recommended:section(t('recommended'),listOf(rec))};
+  const saved=LAYOUT.home||[],full=[...saved,...DEFAULT_HOME.filter(k=>!saved.includes(k))];
+  const order=full.filter(k=>SEC[k]&&!(LAYOUT.hiddenHome||[]).includes(k));
   return `<header class="top"><img class="home-mini" src="${window.KC_HOME}" alt="KurdConnect"><div class="loc">${ic('pin')}${citySel(true)}</div><button class="ib" data-a="go" data-id="notifs" aria-label="${t('notifications')}">${ic('bell')}${badge(unreadN())}</button></header>
-  ${Call.askPush()?`<button class="pendbar" data-a="pushOn">${ic('bell')}<span>${t('cPushBar')}</span><b>›</b></button>`:''}${pendingN()?`<button class="pendbar" data-a="approveGo">${ic('shield')}<span>${pendingN()} ${t('nPendingN')}</span><b>›</b></button>`:''}<div class="hero" style="--img:url(${PHOTOS.citadel})"><h2>${t('hero')}</h2><button class="search" data-a="find">${ic('search')}<span class="t1">${t('searchPh')}</span></button></div>
-  <div class="sheet-top"><div class="cats">${Object.entries(TYPEKEY).map(([k,v])=>`<button class="cat" data-a="cat" data-id="${k}"><span>${ic(k)}</span>${t(v)}</button>`).join('')}</div></div>
-  ${section(t('featured'),`<div class="row">${(feat.length?feat:all.filter(l=>l.featured)).map(card).join('')}</div>`,'all')}
-  <div class="banner" style="--img:url(${PHOTOS.citadel})"><div>${FLAG}<h4>${t('slogan1')}<b>${t('slogan2')}</b></h4><small>${t('bsub')}</small></div><div class="pic"></div></div>
-  ${section(t('popular'),`<div class="chips">${['phones','house','car','apartment','furniture','computers','electronics','services'].map(c=>`<button class="chip" data-a="pop" data-id="${c}">${t(c)}</button>`).join('')}</div>`)}
-  ${section(t('recent'),listOf(pool.filter(l=>l.type!=='job').slice(0,4)),'all')}
-  ${section(t('jobs'),`<div class="list">${pool.filter(l=>l.type==='job').slice(0,2).map(jobCard).join('')}</div>`,'job')}
-  ${section(t('recommended'),listOf(rec))}`};
+  ${Call.askPush()?`<button class="pendbar" data-a="pushOn">${ic('bell')}<span>${t('cPushBar')}</span><b>›</b></button>`:''}${pendingN()?`<button class="pendbar" data-a="approveGo">${ic('shield')}<span>${pendingN()} ${t('nPendingN')}</span><b>›</b></button>`:''}
+  ${order.map(k=>SEC[k]).join('\n  ')}`};
 
 const filt=type=>F[type]??=(F[type]={});
 function matches(l,f){
@@ -1266,7 +1271,7 @@ const statusChip=s=>`<span class="chip ${s==='shortlisted'?'on':''}">${t(s)}</sp
 V.apps=gate(()=>{const a=newest(D.applications.filter(x=>x.applicant===db.me));return head(t('myApps'))+`<div class="list" style="padding-top:12px">${a.map(x=>{const l=byId(x.listing_id);return `<div class="box">${l?`<button data-a="open" data-id="${l.id}" style="text-align:start"><b>${ttl(l)}</b><div class="meta">${esc(l.attrs.company)} · ${ago(x.created_at)}</div></button>`:'—'}<div class="acts" style="margin-top:8px">${statusChip(x.status)}<button class="btn sm gh" data-a="cv" data-id="${x.id}">${ic('doc')}${esc(x.cv_name)}</button></div></div>`}).join('')}</div>${a.length?'':empty()}`});
 V.myjobs=gate(()=>{const a=newest(D.listings.filter(l=>l.owner===db.me&&l.type==='job'));return head(t('myJobs'))+`<div class="pad" style="padding:12px 16px"><button class="btn w" data-a="newAd" data-id="job">${ic('plus')}${t('pJob')}</button></div><div class="list">${a.map(l=>`<div class="box"><b>${ttl(l)}</b><div class="meta">${t(l.attrs.jtype)} · ${l.views} ${t('views')} · ${t(l.status)==='active'?'✓':t(l.status)}</div><div class="acts" style="margin-top:8px"><button class="btn sm" data-a="applicants" data-id="${l.id}">${t('applicants')} (${D.applications.filter(x=>x.listing_id===l.id).length})</button><button class="btn sm gh" data-a="edit" data-id="${l.id}">✎</button><button class="btn sm gh" data-a="status" data-id="${l.id}">${t(l.status==='active'?'markSold':'relist')}</button></div></div>`).join('')}</div>${a.length?'':empty()}`});
 V.applicants=gate(({id})=>{const l=byId(id);if(!l||l.owner!==db.me)return head('')+empty();const a=D.applications.filter(x=>x.listing_id===id);return head(t('applicants'))+`<p class="pad meta" style="padding-top:10px">${ttl(l)}</p><div class="list" style="padding-top:10px">${a.map(x=>`<div class="box"><b>${esc(x.name)}</b><div class="meta"><bdi dir="ltr">${esc(x.phone)}</bdi> · ${ago(x.created_at)}</div><p dir="auto">${esc(x.note)}</p><div class="acts" style="margin-top:8px"><button class="btn sm gh" data-a="cv" data-id="${x.id}">${ic('doc')}${esc(x.cv_name)}</button><button class="btn sm gh" data-a="chat" data-id="${x.applicant}" data-l="${id}">${ic('chat')}</button></div><div class="acts" style="margin-top:8px">${['pending','shortlisted','rejected'].map(s=>`<button class="chip ${x.status===s?'on':''}" data-a="appStatus" data-id="${x.id}" data-l="${s}">${t(s)}</button>`).join('')}</div></div>`).join('')}</div>${a.length?'':empty()}`});
-V.notifs=gate(()=>{const a=newest(D.notifications.filter(n=>n.user_id===db.me));return head(t('notifications'))+a.map(n=>`<button class="conv" data-a="notif" data-id="${n.id}"><div class="av" style="${n.read?'background:var(--bg)':''}">${ic('bell')}</div><div class="b"><b>${t(n.kind)}</b><div class="meta t1">${esc(n.ref.peer?user(n.ref.peer).name:byId(n.ref.listing)?.title||'')}</div></div><small class="meta">${ago(n.created_at)}</small></button>`).join('')+(a.length?'':empty())});
+V.notifs=gate(()=>{const a=newest(D.notifications.filter(n=>n.user_id===db.me));return head(t('notifications'))+a.map(n=>`<button class="conv" data-a="notif" data-id="${n.id}"><div class="av" style="${n.read?'background:var(--bg)':''}">${ic('bell')}</div><div class="b"><b>${t(n.kind)}</b><div class="meta t1">${esc(n.ref.text||(n.ref.peer?user(n.ref.peer).name:byId(n.ref.listing)?.title||''))}</div></div><small class="meta">${ago(n.created_at)}</small></button>`).join('')+(a.length?'':empty())});
 V.settings=()=>head(t('settings'))+`<div class="form">${pickCtl('lang',t('language'),Object.entries(LANGS).map(([k,v])=>[k,v[0]]),lang,{any:false,ch:'lang'})}<label class="f">${t('location')}<span class="inp">${citySel()}</span></label></div>`;
 V.help=()=>head(t('help'))+`<div class="form"><div class="box">${t('helpText')}</div><div class="box">${logo()}<p>${t('slogan1')} ${t('slogan2')}.</p><p class="meta">${t('bsub')}</p></div></div>`;
 V.auth=({mode='in'}={})=>head(t(mode==='in'?'login':'signup'))+`<form class="form" data-form="auth" data-mode="${mode}"><div style="display:flex;justify-content:center">${logo(true)}</div>${db.demo?`<p class="note">${t('demoMode')}</p>`:''}${mode==='up'?finp('name',t('name'),'','text','required autocomplete="name"'):''}${finp('email',t('email'),'','email','required autocomplete="email"')}${finp('password',t('password'),'','password','required minlength="8" autocomplete="current-password"')}${mode==='up'?finp('phone',t('phone'),'','tel')+fsel('city',t('location'),cityOpts(),city||'Erbil',false):''}<button class="btn" type="submit">${t(mode==='in'?'login':'signup')}</button><button class="btn gh" type="button" data-a="authMode" data-id="${mode==='in'?'up':'in'}">${t(mode==='in'?'signup':'login')}</button></form>`;
@@ -1477,6 +1482,22 @@ hlCalls:['calls','پەیوەندی','مكالمات','têkilî'],
 hlTotal:['total talk time','کۆی کاتی قسەکردن','إجمالي وقت الحديث','Hemû dema axaftinê']
 });
 Object.assign(T,{hlLive:['In progress','لە پەیوەندیدایە','جارية الآن','Niha di axaftinê de']});
+/* ---------- layout set by the admin dashboard: order, visibility and labels ---------- */
+const DEFAULT_HOME=['hero','cats','featured','banner','popular','recent','jobs','recommended'];
+const TYPE_ALL={...TYPEKEY};
+const CATS_ALL=Object.fromEntries(Object.entries(CATS).map(([k,v])=>[k,[...v]]));
+let LAYOUT={home:DEFAULT_HOME,hiddenHome:[],types:Object.keys(TYPE_ALL),hiddenTypes:[],cats:{},hiddenCats:{},labels:{}};
+async function loadLayout(){if(db.demo)return applyLayout();try{const rows=await db.req('/rest/v1/kc_config?id=eq.layout&select=data');const d=rows&&rows[0]&&rows[0].data;if(d&&typeof d==='object')LAYOUT={...LAYOUT,...d}}catch(e){console.warn('[layout]',e)}applyLayout()}
+function applyLayout(){
+  const L=LAYOUT,hide=new Set(L.hiddenTypes||[]);
+  const order=[...(L.types||[]).filter(k=>k in TYPE_ALL),...Object.keys(TYPE_ALL).filter(k=>!(L.types||[]).includes(k))].filter(k=>!hide.has(k));
+  for(const k of Object.keys(TYPEKEY))delete TYPEKEY[k];
+  for(const k of order)TYPEKEY[k]=TYPE_ALL[k];
+  for(const k of Object.keys(CATS_ALL)){const base=CATS_ALL[k],ord=(L.cats||{})[k]||[],hid=(L.hiddenCats||{})[k]||[];
+    CATS[k].splice(0,CATS[k].length,...[...ord.filter(x=>base.includes(x)),...base.filter(x=>!ord.includes(x))].filter(x=>!hid.includes(x)))}
+  for(const[k,arr]of Object.entries(L.labels||{}))if(T[k]&&Array.isArray(arr))arr.forEach((v,i)=>{if(v&&String(v).trim())T[k][i]=String(v).trim()});
+}
+Object.assign(T,{nAnnounce:['Announcement','ڕاگەیاندن','إعلان','Ragihandin']});
 /* ---------- in-app voice calls: WebRTC audio, signalling through Supabase, push alert when the app is closed ---------- */
 const PHONE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>';
 const Call=(()=>{
@@ -1543,7 +1564,7 @@ const Call=(()=>{
   return{start,init,enablePush,askPush,loadHistory}
 })();
 async function start(){applyLang();document.documentElement.dataset.theme=LS.get('kc-theme')||'light';app.innerHTML='<div class="spin" role="progressbar"></div>';
-  try{await db.init();D=await db.load()}catch(e){console.error(e);app.innerHTML=empty(t('error')+': '+esc(e.message),'<button class="btn" onclick="location.reload()">↻</button>');return}
+  try{await db.init();D=await db.load();await loadLayout()}catch(e){console.error(e);app.innerHTML=empty(t('error')+': '+esc(e.message),'<button class="btn" onclick="location.reload()">↻</button>');return}
   render();const m=location.hash.match(/^#ad=(.+)$/);if(m&&byId(m[1]))go('listing',{id:m[1]});
   addEventListener('storage',sync);if(!db.demo){setInterval(sync,4000);Call.init()}}
 start();
