@@ -88,7 +88,7 @@ const CATS = {"car": ["car", "motorcycle", "truck", "commercialv"], "property": 
 const TYPES = [['car', 'Cars', 'cars'], ['property', 'Real Estate', 'property'], ['job', 'Jobs', 'jobs'], ['product', 'Marketplace', 'market']];
 const HOME = [['slider', 'Home photo slider'], ['hero', 'Search hero'], ['cats', 'Category tiles'], ['featured', 'Featured listings'], ['banner', 'Banner'], ['popular', 'Popular chips'], ['recent', 'Recent listings'], ['jobs', 'Jobs strip'], ['recommended', 'Recommended']];
 const LANGS = ['English', 'Kurdish (Sorani)', 'Arabic', 'Kurmanji'];
-const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['banners', 'Slides & sponsors'], ['order', 'Post order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
+const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['brand', 'Brand & colors'], ['banners', 'Slides & sponsors'], ['order', 'Post order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
 const DEF = { home: HOME.map(h => h[0]), hiddenHome: [], types: TYPES.map(t => t[0]), hiddenTypes: [], cats: {}, hiddenCats: {}, labels: {} };
 const SESSION_KEY = 'kc-admin-session';
 const TP = {};   // table names chosen at sign-in: kc_<name> (what the app writes) or <name>
@@ -110,6 +110,7 @@ let page = 'overview';
 let loginErr = '';
 const ui = { lq: '', lt: '', ls: '', lc: '', uq: '', cat: 'car', ot: '' };
 let BN = null;   // slides draft
+let BR = null;   // brand draft
 let OD = null; // post order draft: { kind, ids, dirty }
 
 const $ = s => document.querySelector(s);
@@ -173,6 +174,8 @@ async function loadAll() {
     safe('/rest/v1/kc_calls?select=*&order=created_at.desc&limit=1000'),
     safe('/rest/v1/kc_config?id=eq.layout&select=data', [])]);
   S.profiles = profiles || []; S.listings = listings || []; S.reports = reports || []; S.applications = applications || []; S.calls = calls || [];
+  const th = await safe('/rest/v1/kc_config?id=eq.theme&select=data', []);
+  S.theme = (th[0] && th[0].data) || {}; BR = null;
   const bn = await safe('/rest/v1/kc_config?id=eq.banners&select=data', []);
   S.banners = (bn[0] && bn[0].data) || {}; BN = null;
   S.layout = { ...structuredClone(DEF), ...((cfg && cfg[0] && cfg[0].data) || {}) };
@@ -541,10 +544,54 @@ document.addEventListener('change', e => {
   if (t.dataset.bs !== undefined && t.dataset.bk) { const s = BN.slides[+t.dataset.bs]; if (s) s[t.dataset.bk] = t.dataset.bk === 'active' ? t.checked : t.value.trim(); }
   if (t.dataset.bsec !== undefined) BN.seconds = Math.max(2, Math.min(15, +t.value || 4));
 });
-const VIEW = { overview: vOverview, layout: vLayout, banners: vBanners, order: vOrder, listings: vListings, approvals: vApprovals, users: vUsers, reports: vReports, applications: vApplications, calls: vCalls, announce: vAnnounce };
+/* ---------- brand: colours, logos and background pictures ---------- */
+const BRAND_COLORS = [['y', 'Main green (buttons, active tabs)', '#0E6B33'], ['gold', 'Gold accent (highlights, tags)', '#F2B616'], ['dark', 'Dark green (headers, dark areas)', '#032F16']];
+const BRAND_IMAGES = [['home', 'Logo in the top bar (home)', 'Shows at the top left of the home screen'], ['mark', 'Logo on the profile screen', 'The emblem on the profile header'], ['full', 'Full logo on the sign-in screen', 'Logo with the name and tagline'], ['hero', 'Picture behind the search bar', 'Background of the search block on the home screen'], ['banner', 'Banner picture (Kurdistan flag area)', 'Background of the banner on the home screen']];
+function brandDraft() { if (!BR) { const c = S.theme || {}; BR = { colors: { ...(c.colors || {}) }, images: { ...(c.images || {}) } }; } return BR; }
+function previewStyle(k, url) {
+  if (!url) return 'background:var(--soft);';
+  return (k === 'hero' || k === 'banner') ? `background:var(--soft) center/cover no-repeat url('${url}');` : `background:var(--soft) center/contain no-repeat url('${url}');`;
+}
+function vBrand() {
+  const d = brandDraft();
+  return `<div class="panel"><h3>Colours</h3><p class="muted">Changes the main colours of the app. Press Save brand to apply them. Leave a colour empty to use the default.</p>
+    <div class="grid2">${BRAND_COLORS.map(([k, label, def]) => `<label class="field">${esc(label)}
+      <div class="acts"><input type="color" value="${esc(d.colors[k] || def)}" data-bcol="${k}" style="width:56px;height:40px;padding:2px">
+      <input value="${esc(d.colors[k] || '')}" placeholder="${def}" data-bcolt="${k}" style="width:130px"></div></label>`).join('')}</div>
+    <div class="acts" style="justify-content:flex-end;margin-top:10px"><button class="btn gh" data-act="brReset">Reset colours</button></div></div>
+    <div class="panel"><h3>Logos and pictures</h3><p class="muted">Upload a new picture for each place. PNG with a transparent background works best for logos. Restore goes back to the built-in picture.</p>
+    <div class="grid2">${BRAND_IMAGES.map(([k, label, where]) => `<div class="row" style="flex-direction:column;align-items:stretch">
+      <b>${esc(label)}</b><span class="muted">${esc(where)}</span>
+      <div style="height:110px;border-radius:12px;${previewStyle(k, d.images[k])}display:grid;place-items:center">${d.images[k] ? '' : '<span class="muted">Built-in picture</span>'}</div>
+      <div class="acts"><input type="file" accept="image/*" id="bimg-${k}" style="flex:1">
+        <button class="btn sm gh" data-act="brClear" data-id="${k}" ${d.images[k] ? '' : 'disabled'}>Restore</button></div></div>`).join('')}</div>
+    <div class="acts" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="brSave">Save brand</button></div></div>`;
+}
+async function uploadBrand(key, file) {
+  const ext = (file.name.split('.').pop() || 'png').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'png';
+  const name = `${key}-${Date.now()}.${ext}`;
+  const r = await fetch(`${BASE()}/storage/v1/object/branding/${name}`, { method: 'POST', headers: { apikey: CFG.anonKey, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': file.type || 'image/png' }, body: file });
+  if (!r.ok) throw new Error('Upload failed: ' + (await r.text()).slice(0, 140));
+  brandDraft().images[key] = `${BASE()}/storage/v1/object/public/branding/${name}`;
+  render(); toast('Picture uploaded. Press Save brand to apply it.');
+}
+async function saveBrand() {
+  const d = brandDraft();
+  Object.keys(d.colors).forEach(k => { if (!d.colors[k]) delete d.colors[k]; });
+  await api('/rest/v1/kc_config?on_conflict=id', { method: 'POST', body: { id: 'theme', data: { colors: d.colors, images: d.images }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  S.theme = { colors: { ...d.colors }, images: { ...d.images } };
+  toast('Brand saved. The app uses it the next time it opens.');
+}
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id && t.id.startsWith('bimg-') && t.files && t.files[0]) { uploadBrand(t.id.slice(5), t.files[0]).catch(err => toast(err.message)); return; }
+  if (t.dataset && t.dataset.bcol && BR) { BR.colors[t.dataset.bcol] = t.value; render(); return; }
+  if (t.dataset && t.dataset.bcolt && BR) { const v = t.value.trim(); if (v && !/^#[0-9a-fA-F]{6}$/.test(v)) return toast('Use a colour like #0E6B33'); BR.colors[t.dataset.bcolt] = v; render(); }
+});
+const VIEW = { overview: vOverview, layout: vLayout, brand: vBrand, banners: vBanners, order: vOrder, listings: vListings, approvals: vApprovals, users: vUsers, reports: vReports, applications: vApplications, calls: vCalls, announce: vAnnounce };
 const TABLES = { listings: () => listingsTable(filterListings(S.listings)), users: () => usersTable(usersList()), order: () => orderTable() };
 const ACT = {
-  page(d) { page = d.id; if (page === 'layout') LD = null; if (page === 'banners') BN = null; if (page !== 'order') OD = null; render(); },
+  page(d) { page = d.id; if (page === 'layout') LD = null; if (page === 'brand') BR = null; if (page === 'banners') BN = null; if (page !== 'order') OD = null; render(); },
   async reload() { await loadAll(); LD = null; render(); toast('Data refreshed'); },
   signOut() { signOut(); },
   lApprove(d) { const l = L(d.id), was = l.status; return patchRow('listings', l.id, { status: 'active' }, 'Approved').then(() => { if (was === 'pending') notifyOwner(l, 'nApproved'); }); },
@@ -575,6 +622,9 @@ const ACT = {
   aCv: d => openCv(S.applications.find(a => a.id === d.id)).catch(e => toast(e.message)),
   sendAnn: () => sendAnnouncement(),
   ctab(d) { ui.cat = d.id; redrawLayout(); },
+  brReset() { brandDraft().colors = {}; render(); toast('Colours reset (press Save brand to keep)'); },
+  brClear(d) { delete brandDraft().images[d.id]; render(); },
+  brSave: () => saveBrand(),
   bMove(d) { const a = bannersDraft().slides, i = +d.i, j = i + +d.d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; render(); },
   bDel(d) { bannersDraft().slides.splice(+d.i, 1); render(); },
   bSave: () => saveSlides(),
