@@ -856,7 +856,7 @@ const me=()=>D.profiles.find(p=>p.id===db.me),user=id=>D.profiles.find(p=>p.id==
 const isAdmin=()=>me()?.role==='admin';
 const pendingN=()=>isAdmin()?D.listings.filter(l=>l.status==='pending').length:0;
 const active=()=>D.listings.filter(l=>l.status==='active'&&!user(l.owner).banned);
-const newest=a=>[...a].sort((x,y)=>y.created_at.localeCompare(x.created_at));
+const newest=a=>[...a].sort((x,y)=>((x.display_order??1e15)-(y.display_order??1e15))||y.created_at.localeCompare(x.created_at));
 const isFav=id=>D.favorites.some(f=>f.user_id===db.me&&f.listing_id===id);
 const blockedPair=o=>D.blocks.some(b=>(b.blocker===db.me&&b.blocked===o)||(b.blocker===o&&b.blocked===db.me));
 const unread=()=>D.messages.filter(m=>m.recipient===db.me&&!m.read).length;
