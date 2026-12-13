@@ -213,6 +213,12 @@ function redraw() { const el = $('#tbl'); if (el && TABLES[page]) el.innerHTML =
 function redrawLayout() { const el = $('#view'); if (el && page === 'layout') el.innerHTML = vLayout(); }
 
 /* ---------- overview ---------- */
+function vDiag() {
+  const host = BASE() ? new URL(BASE()).host : 'not set';
+  const few = S.profiles.length <= 1 ? `<p style="color:var(--red)">Only ${S.profiles.length} user is in the database. New sign-ups from the app should appear here. If they don't, the app you use is not connected: open the app's index.html, check that its window.KC_CONFIG line has the Supabase url and anonKey, and upload that file again.</p>` : '';
+  const none = S.listings.length === 0 ? `<p style="color:var(--red)">There are no posts in the database. Posts made before the app was connected are stored only on the phone that made them.</p>` : '';
+  return `<div class="panel"><h3>Connection</h3><p class="muted">Database: <b>${esc(host)}</b> · Signed in as <b>${esc(S.me.name)}</b> (${esc(S.me.role)})</p>${few}${none}</div>`;
+}
 function vOverview() {
   const act = S.listings.filter(l => l.status === 'active').length;
   const open = S.reports.filter(r => r.status === 'open').length;
@@ -220,7 +226,7 @@ function vOverview() {
   const bars = rows => { const m = Math.max(1, ...rows.map(r => r[1])); return rows.map(([n, v]) => `<div class="hbar"><span>${esc(n)}</span><i style="width:${v / m * 100}%"></i><b>${v}</b></div>`).join('') || empty(); };
   const byType = TYPES.map(([k, n]) => [n, S.listings.filter(l => l.type === k && l.status === 'active').length]);
   const cities = [...new Set(S.listings.map(l => l.city))].map(c => [c, S.listings.filter(l => l.city === c).length]).sort((a, b) => b[1] - a[1]);
-  return `<div class="stats">${stat(S.profiles.length, 'Users')}${stat(act, 'Active listings')}${stat(pendCount(), 'Waiting approval')}${stat(open, 'Open reports')}${stat(S.applications.length, 'Job applications')}${stat(S.calls.length, 'Calls')}${stat(dur(talk), 'Total talk time')}${stat(S.profiles.filter(p => p.verified).length, 'Verified users')}</div>
+  return vDiag() + `<div class="stats">${stat(S.profiles.length, 'Users')}${stat(act, 'Active listings')}${stat(pendCount(), 'Waiting approval')}${stat(open, 'Open reports')}${stat(S.applications.length, 'Job applications')}${stat(S.calls.length, 'Calls')}${stat(dur(talk), 'Total talk time')}${stat(S.profiles.filter(p => p.verified).length, 'Verified users')}</div>
     <div class="grid2"><div class="panel"><h3>Active listings by type</h3>${bars(byType)}</div><div class="panel"><h3>Listings by city</h3>${bars(cities.slice(0, 10))}</div></div>`;
 }
 
@@ -337,6 +343,7 @@ function vAnnounce() {
 async function sendAnnouncement() {
   const title = ($('#annT').value || '').trim(), text = ($('#annB').value || '').trim();
   if (!title || !text) return toast('Write a title and a message first.');
+  if (!S.profiles.length) return toast('No users are in the database, so there is nobody to send to. See the Connection panel on the Overview page.');
   if (!confirm(`Send "${title}" to all ${S.profiles.length} users?`)) return;
   const rows = S.profiles.map(p => ({ user_id: p.id, kind: 'nAnnounce', ref: { title, text } }));
   for (let i = 0; i < rows.length; i += 200) await api('/rest/v1/notifications', { method: 'POST', body: rows.slice(i, i + 200), prefer: 'return=minimal' });
