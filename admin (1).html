@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>KurdConnect · Admin dashboard</title>
+<style>
+:root{--g:#0E6B33;--gd:#032F16;--gold:#F2B616;--bg:#F3F6F4;--w:#fff;--ink:#14201A;--mut:#67756E;--line:#E1E8E4;--red:#D93025;--soft:#EAF3EE}
+*{box-sizing:border-box}
+body{margin:0;font-family:Poppins,system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button{font:inherit;cursor:pointer}
+button:disabled{opacity:.35;cursor:not-allowed}
+.login{min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,#0E6B33,#032F16)}
+.card{background:var(--w);border-radius:18px;padding:28px;width:min(380px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.card h1{margin:0 0 4px;font-size:22px}.card>p{color:var(--mut);margin:0 0 18px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;font-size:12px;color:var(--mut)}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--ink);background:#fff;min-width:0}
+input[type=checkbox]{width:auto}
+textarea{min-height:90px;resize:vertical}
+.btn{background:var(--g);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:600}
+.btn.gh{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.gold{background:var(--gold);color:var(--gd)}
+.btn.red{background:var(--red)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px;font-weight:500}
+.err{color:var(--red);font-size:13px;margin-top:8px;min-height:18px}
+.shell{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+aside{background:var(--gd);color:#fff;padding:20px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:3px;overflow:auto}
+aside .brand{font-weight:700;font-size:17px;padding:4px 10px 18px}aside .brand b{color:var(--gold)}
+aside button.nav{background:none;border:0;color:#cfe3d7;text-align:start;padding:10px 12px;border-radius:10px;font-size:14px}
+aside button.nav.on,aside button.nav:hover{background:rgba(255,255,255,.1);color:#fff}
+aside .bottom{margin-top:auto;display:flex;flex-direction:column;gap:3px}
+main{padding:24px 30px;min-width:0}
+header.bar{display:flex;align-items:center;gap:14px;margin-bottom:20px}
+header.bar h2{margin:0;font-size:22px;flex:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--w);border-radius:14px;padding:16px;border:1px solid var(--line)}
+.stat b{display:block;font-size:24px}.stat small{color:var(--mut)}
+.panel{background:var(--w);border-radius:14px;border:1px solid var(--line);padding:18px;margin-bottom:16px}
+.panel h3{margin:0 0 10px;font-size:15px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.hbar{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;margin:8px 0}
+.hbar i{display:block;height:10px;border-radius:6px;background:var(--g)}
+.hbar span{background:none}
+.hbar{position:relative}
+.hbar > i{background:var(--g)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.toolbar input{flex:1;min-width:220px}
+.tbl-wrap{background:var(--w);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:calc(100vh - 190px)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle;white-space:nowrap}
+th{position:sticky;top:0;background:#F7FAF8;font-size:12px;color:var(--mut);font-weight:600;z-index:1}
+td.wrap{white-space:normal;max-width:300px}
+tbody tr:hover td{background:#FAFCFB}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:#EEF1EF;color:var(--mut)}
+.pill.ok{background:#E3F6EA;color:var(--g)}.pill.warn{background:#FFF4D6;color:#8a6200}.pill.bad{background:#FCE4E2;color:var(--red)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--soft);display:block}
+dialog{border:0;border-radius:16px;padding:22px;width:min(660px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,20,15,.5)}
+.sort{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.row{display:flex;align-items:center;gap:8px;background:#FAFCFB;border:1px solid var(--line);border-radius:12px;padding:9px}
+.row .k{font-weight:600;min-width:190px}
+.row .lbls{display:grid;grid-template-columns:repeat(4,minmax(90px,1fr));gap:6px;flex:1}
+.row .lbls input{padding:6px 8px;font-size:13px}
+.row.off{opacity:.5}
+.tabs{display:flex;gap:8px;margin:8px 0 4px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px}
+.tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+.muted{color:var(--mut)}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--gd);color:#fff;padding:11px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
+.toast.on{opacity:1}
+@media(max-width:1000px){.shell{grid-template-columns:1fr}aside{position:relative;height:auto}.grid2{grid-template-columns:1fr}.row .k{min-width:0}}
+</style>
+</head>
+<body>
+<!-- Paste the same url and anonKey you use in index.html. The anon key is public. Never paste the service-role key here. -->
+<script>window.KC_CONFIG={url:"https://eoudorbycxsthgnwfkzr.supabase.co",anonKey:"sb_publishable_Q579NlruzMIs2Sfu169jaQ_HmKu6iET"};</script>
+<div id="root"></div>
+<dialog id="dlg"><form id="dlgForm"></form></dialog>
+<div class="toast" id="toast"></div>
+<script>
+/* KurdConnect admin dashboard. It signs in with an admin account and talks to Supabase.
+   The database rules decide what each account may read and change. */
+const CFG = window.KC_CONFIG || {};
+const CITIES = ["Erbil", "Sulaymaniyah", "Duhok", "Zakho", "Halabja", "Kirkuk", "Mosul", "Baghdad", "Basra"];
+const CATS = {"car": ["car", "motorcycle", "truck", "commercialv"], "property": ["house", "apartment", "land", "commercial", "office"], "job": ["tech", "health", "sales", "driving", "education", "hospitality", "construction", "other"], "product": ["electronics", "phones", "computers", "furniture", "clothing", "appliances", "accessories", "sports", "services", "other"]};
+const TYPES = [['car', 'Cars', 'cars'], ['property', 'Real Estate', 'property'], ['job', 'Jobs', 'jobs'], ['product', 'Marketplace', 'market']];
+const HOME = [['hero', 'Search hero'], ['cats', 'Category tiles'], ['featured', 'Featured listings'], ['banner', 'Banner'], ['popular', 'Popular chips'], ['recent', 'Recent listings'], ['jobs', 'Jobs strip'], ['recommended', 'Recommended']];
+const LANGS = ['English', 'Kurdish (Sorani)', 'Arabic', 'Kurmanji'];
+const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
+const DEF = { home: HOME.map(h => h[0]), hiddenHome: [], types: TYPES.map(t => t[0]), hiddenTypes: [], cats: {}, hiddenCats: {}, labels: {} };
+const SESSION_KEY = 'kc-admin-session';
+
+let SESSION = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+let S = { me: null, profiles: [], listings: [], reports: [], applications: [], calls: [], layout: structuredClone(DEF) };
+let LD = null;            // layout being edited
+let page = 'overview';
+let loginErr = '';
+const ui = { lq: '', lt: '', ls: '', lc: '', uq: '', cat: 'car' };
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const BASE = () => (CFG.url || '').replace(/\/$/, '');
+const typeName = id => (TYPES.find(t => t[0] === id) || [id, id])[1];
+const pname = id => (S.profiles.find(p => p.id === id) || {}).name || '—';
+const L = id => S.listings.find(x => x.id === id);
+const U = id => S.profiles.find(x => x.id === id);
+const money = l => Number(l.price || 0).toLocaleString('en-US') + ' ' + l.currency;
+const when = d => d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const dur = s => { s = Math.max(0, Math.round(s)); const h = s / 3600 | 0, m = (s % 3600) / 60 | 0, x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const pill = (txt, cls = '') => `<span class="pill ${cls}">${esc(txt)}</span>`;
+const btn = (act, id, txt, cls = 'gh') => `<button class="btn sm ${cls}" data-act="${act}" data-id="${esc(id)}">${esc(txt)}</button>`;
+const thumb = l => { const u = (l.images || [])[0] || ''; return /^(https?:|data:)/.test(u) ? `<img class="img" src="${esc(u)}" alt="">` : '<div class="img"></div>'; };
+const pendCount = () => S.listings.filter(l => l.status === 'pending').length;
+const callSecs = c => c.connected_at && c.ended_at ? (new Date(c.ended_at) - new Date(c.connected_at)) / 1000 : 0;
+const callStatus = c => c.connected_at ? ['Answered', 'ok'] : c.status === 'declined' ? ['Declined', 'bad'] : c.status === 'failed' ? ['Failed', 'bad'] : c.status === 'ended' ? ['Cancelled', ''] : ['Missed', 'bad'];
+const empty = (m = 'Nothing here yet.') => `<p class="muted" style="padding:18px">${m}</p>`;
+const stat = (n, l) => `<div class="stat"><b>${esc(n)}</b><small>${esc(l)}</small></div>`;
+
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2400); }
+function saveSession() { localStorage.setItem(SESSION_KEY, JSON.stringify(SESSION)); }
+function signOut() { SESSION = null; localStorage.removeItem(SESSION_KEY); S = { ...S, me: null }; LD = null; render(); }
+
+/* ---------- network ---------- */
+async function api(path, { method = 'GET', body, prefer } = {}, retry = true) {
+  if (!BASE()) throw new Error('Set url and anonKey in window.KC_CONFIG (top of this file).');
+  const h = { apikey: CFG.anonKey, 'Content-Type': 'application/json' };
+  if (SESSION && SESSION.access_token) h.Authorization = 'Bearer ' + SESSION.access_token;
+  if (prefer) h.Prefer = prefer;
+  const r = await fetch(BASE() + path, { method, headers: h, body: body !== undefined ? JSON.stringify(body) : undefined });
+  if (r.status === 401 && retry && SESSION && SESSION.refresh_token) {
+    try { SESSION = await authCall('refresh_token', { refresh_token: SESSION.refresh_token }); saveSession(); } catch { signOut(); throw new Error('Your session ended. Please sign in again.'); }
+    return api(path, { method, body, prefer }, false);
+  }
+  const txt = await r.text();
+  if (!r.ok) { let msg = txt; try { const j = JSON.parse(txt); msg = j.message || j.msg || j.error_description || txt; } catch {} throw new Error(msg || ('Request failed (' + r.status + ')')); }
+  return txt ? JSON.parse(txt) : null;
+}
+async function authCall(grant, payload) {
+  const r = await fetch(`${BASE()}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: { apikey: CFG.anonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error_description || j.msg || 'Sign-in failed.');
+  return j;
+}
+async function checkAdmin() {
+  const rows = await api(`/rest/v1/profiles?id=eq.${SESSION.user.id}&select=id,name,role,banned`);
+  const me = rows && rows[0];
+  if (!me || me.role !== 'admin' || me.banned) throw new Error('This account is not an admin.');
+  S.me = me;
+}
+async function loadAll() {
+  const safe = (p, f = []) => api(p).catch(() => f);
+  const [profiles, listings, reports, applications, calls, cfg] = await Promise.all([
+    api('/rest/v1/profiles?select=*&order=created_at.desc&limit=2000'),
+    api('/rest/v1/listings?select=*&order=created_at.desc&limit=3000'),
+    safe('/rest/v1/reports?select=*&order=created_at.desc&limit=1000'),
+    safe('/rest/v1/applications?select=*&order=created_at.desc&limit=1000'),
+    safe('/rest/v1/kc_calls?select=*&order=created_at.desc&limit=1000'),
+    safe('/rest/v1/kc_config?id=eq.layout&select=data', [])]);
+  S.profiles = profiles || []; S.listings = listings || []; S.reports = reports || []; S.applications = applications || []; S.calls = calls || [];
+  S.layout = { ...structuredClone(DEF), ...((cfg && cfg[0] && cfg[0].data) || {}) };
+}
+async function patchRow(table, id, patch, msg) {
+  await api(`/rest/v1/${table}?id=eq.${id}`, { method: 'PATCH', body: patch, prefer: 'return=minimal' });
+  const row = S[table].find(x => x.id === id);
+  if (row) Object.assign(row, patch);
+  if (msg) toast(msg);
+  render();
+}
+function notifyOwner(l, kind) {
+  api('/rest/v1/notifications', { method: 'POST', body: { user_id: l.owner, kind, ref: { listing: l.id } }, prefer: 'return=minimal' }).catch(() => {});
+}
+
+/* ---------- sign-in ---------- */
+async function onSubmit(e) {
+  if (e.target.id !== 'login') return;
+  e.preventDefault();
+  const f = new FormData(e.target);
+  loginErr = '';
+  try {
+    SESSION = await authCall('password', { email: f.get('email'), password: f.get('pw') });
+    saveSession();
+    await checkAdmin();
+    await loadAll();
+    render();
+  } catch (err) {
+    SESSION = null; localStorage.removeItem(SESSION_KEY); loginErr = err.message; render();
+  }
+}
+
+/* ---------- shell ---------- */
+const TITLE = Object.fromEntries(NAV);
+function sideHTML() {
+  return `<div class="brand">KurdConnect <b>Admin</b></div>` +
+    NAV.map(([id, l]) => `<button class="nav ${page === id ? 'on' : ''}" data-act="page" data-id="${id}">${l}${id === 'approvals' ? ` (${pendCount()})` : ''}</button>`).join('') +
+    `<div class="bottom"><button class="nav" data-act="reload">Refresh data</button><button class="nav" data-act="signOut">Sign out</button></div>`;
+}
+function loginHTML() {
+  return `<div class="login"><form class="card" id="login"><h1>KurdConnect Admin</h1><p>Sign in with an admin account.</p>
+    <label class="field">Email<input name="email" type="email" required autocomplete="username"></label>
+    <label class="field">Password<input name="pw" type="password" required autocomplete="current-password"></label>
+    <button class="btn" style="width:100%">Sign in</button><div class="err">${esc(loginErr)}</div></form></div>`;
+}
+function render() {
+  if (!SESSION || !S.me) { $('#root').innerHTML = loginHTML(); return; }
+  $('#root').innerHTML = `<div class="shell"><aside>${sideHTML()}</aside><main>
+    <header class="bar"><h2>${esc(TITLE[page])}</h2><span class="muted">Signed in as ${esc(S.me.name)}</span></header>
+    <div id="view">${VIEW[page]()}</div></main></div>`;
+}
+function redraw() { const el = $('#tbl'); if (el && TABLES[page]) el.innerHTML = TABLES[page](); }
+function redrawLayout() { const el = $('#view'); if (el && page === 'layout') el.innerHTML = vLayout(); }
+
+/* ---------- overview ---------- */
+function vOverview() {
+  const act = S.listings.filter(l => l.status === 'active').length;
+  const open = S.reports.filter(r => r.status === 'open').length;
+  const talk = S.calls.reduce((n, c) => n + callSecs(c), 0);
+  const bars = rows => { const m = Math.max(1, ...rows.map(r => r[1])); return rows.map(([n, v]) => `<div class="hbar"><span>${esc(n)}</span><i style="width:${v / m * 100}%"></i><b>${v}</b></div>`).join('') || empty(); };
+  const byType = TYPES.map(([k, n]) => [n, S.listings.filter(l => l.type === k && l.status === 'active').length]);
+  const cities = [...new Set(S.listings.map(l => l.city))].map(c => [c, S.listings.filter(l => l.city === c).length]).sort((a, b) => b[1] - a[1]);
+  return `<div class="stats">${stat(S.profiles.length, 'Users')}${stat(act, 'Active listings')}${stat(pendCount(), 'Waiting approval')}${stat(open, 'Open reports')}${stat(S.applications.length, 'Job applications')}${stat(S.calls.length, 'Calls')}${stat(dur(talk), 'Total talk time')}${stat(S.profiles.filter(p => p.verified).length, 'Verified users')}</div>
+    <div class="grid2"><div class="panel"><h3>Active listings by type</h3>${bars(byType)}</div><div class="panel"><h3>Listings by city</h3>${bars(cities.slice(0, 10))}</div></div>`;
+}
+
+/* ---------- listings ---------- */
+function filterListings(list) {
+  const q = ui.lq.trim().toLowerCase();
+  return list.filter(l => (!ui.lt || l.type === ui.lt) && (!ui.ls || l.status === ui.ls) && (!ui.lc || l.city === ui.lc) &&
+    (!q || [l.title, l.description, l.neighborhood, l.city, l.category].join(' ').toLowerCase().includes(q)));
+}
+function listingActs(l) {
+  return (l.status === 'pending' ? btn('lApprove', l.id, 'Approve', '') + btn('lReject', l.id, 'Reject', 'red') : '') +
+    (l.status === 'active' ? btn('lSold', l.id, 'Mark sold') + btn('lRemove', l.id, 'Remove', 'red') : '') +
+    (l.status === 'sold' || l.status === 'removed' ? btn('lActive', l.id, 'Reactivate', '') : '') +
+    btn('lFeat', l.id, l.featured ? 'Unpin' : 'Pin to top', 'gold') + btn('lEdit', l.id, 'Edit') + btn('lDel', l.id, 'Delete', 'red');
+}
+function listingsTable(list) {
+  if (!list.length) return empty('No listings match.');
+  return `<table><thead><tr><th></th><th>Title</th><th>Type</th><th>City</th><th>Price</th><th>Owner</th><th>Status</th><th>Views</th><th>Posted</th><th></th></tr></thead><tbody>` +
+    list.slice(0, 500).map(l => `<tr><td>${thumb(l)}</td>
+      <td class="wrap"><b>${esc(l.title)}</b>${l.featured ? ' ' + pill('Pinned', 'warn') : ''}<div class="muted">${esc(l.category)}</div></td>
+      <td>${esc(typeName(l.type))}</td><td>${esc(l.city)}${l.neighborhood ? ' · ' + esc(l.neighborhood) : ''}</td><td>${esc(money(l))}</td>
+      <td>${esc(pname(l.owner))}</td><td>${pill(l.status, l.status === 'active' ? 'ok' : l.status === 'pending' ? 'warn' : 'bad')}</td>
+      <td>${l.views || 0}</td><td>${when(l.created_at)}</td><td><div class="acts">${listingActs(l)}</div></td></tr>`).join('') +
+    `</tbody></table>`;
+}
+const selectOpts = (list, cur) => list.map(v => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+function vListings() {
+  return `<div class="toolbar"><input data-f="lq" placeholder="Search title, city, neighborhood, category…" value="${esc(ui.lq)}">
+    <select data-f="lt"><option value="">All types</option>${TYPES.map(([k, n]) => `<option value="${k}" ${ui.lt === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <select data-f="ls"><option value="">All status</option>${['active', 'pending', 'sold', 'removed'].map(s => `<option ${ui.ls === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    <select data-f="lc"><option value="">All cities</option>${selectOpts(CITIES, ui.lc)}</select></div>
+    <div class="tbl-wrap" id="tbl">${listingsTable(filterListings(S.listings))}</div>`;
+}
+function vApprovals() {
+  const p = S.listings.filter(l => l.status === 'pending');
+  return `<div class="panel" style="margin-bottom:12px"><b>${p.length}</b> <span class="muted">listings are waiting for your decision.</span></div><div class="tbl-wrap" id="tbl">${listingsTable(p)}</div>`;
+}
+function inp(name, label, val, type = 'text') { return `<label class="field">${esc(label)}<input name="${name}" type="${type}" value="${esc(val ?? '')}"></label>`; }
+function editListing(l) {
+  openDialog('Edit listing', `<div class="grid2">${inp('title', 'Title', l.title)}${inp('price', 'Price', l.price, 'number')}
+    <label class="field">Currency<select name="currency">${selectOpts(['IQD', 'USD'], l.currency)}</select></label>
+    <label class="field">Category<select name="category">${selectOpts(CATS[l.type] || [], l.category)}</select></label>
+    <label class="field">City<select name="city">${selectOpts(CITIES, l.city)}</select></label>${inp('neighborhood', 'Neighborhood', l.neighborhood)}
+    <label class="field">Status<select name="status">${selectOpts(['active', 'pending', 'sold', 'removed'], l.status)}</select></label>
+    <label class="field">Pinned to top<input name="featured" type="checkbox" ${l.featured ? 'checked' : ''} style="width:auto"></label></div>
+    <label class="field">Description<textarea name="description">${esc(l.description)}</textarea></label>`,
+    async f => {
+      const patch = { title: String(f.get('title') || '').trim(), price: Number(f.get('price')) || 0, currency: f.get('currency'), category: f.get('category'),
+        city: f.get('city'), neighborhood: String(f.get('neighborhood') || ''), status: f.get('status'), featured: f.get('featured') === 'on', description: String(f.get('description') || '') };
+      if (!patch.title) throw new Error('Title cannot be empty.');
+      await patchRow('listings', l.id, patch, 'Listing updated');
+    });
+}
+
+/* ---------- users ---------- */
+function usersList() { const q = ui.uq.trim().toLowerCase(); return S.profiles.filter(p => !q || [p.name, p.phone, p.city].join(' ').toLowerCase().includes(q)); }
+function usersTable(list) {
+  if (!list.length) return empty('No users match.');
+  return `<table><thead><tr><th>Name</th><th>Phone</th><th>City</th><th>Role</th><th>Verified</th><th>Status</th><th>Listings</th><th>Joined</th><th></th></tr></thead><tbody>` +
+    list.slice(0, 800).map(p => `<tr><td class="wrap"><b>${esc(p.name)}</b></td><td>${esc(p.phone || '—')}</td><td>${esc(p.city)}</td>
+      <td>${pill(p.role, p.role === 'admin' ? 'ok' : '')}</td><td>${p.verified ? pill('Yes', 'ok') : pill('No')}</td><td>${p.banned ? pill('Banned', 'bad') : pill('Active', 'ok')}</td>
+      <td>${S.listings.filter(l => l.owner === p.id).length}</td><td>${when(p.created_at)}</td>
+      <td><div class="acts">${btn('uVerify', p.id, p.verified ? 'Unverify' : 'Verify')}${btn('uBan', p.id, p.banned ? 'Unban' : 'Ban', 'red')}${btn('uRole', p.id, p.role === 'admin' ? 'Remove admin' : 'Make admin', 'gold')}${btn('uDel', p.id, 'Delete', 'red')}</div></td></tr>`).join('') +
+    `</tbody></table>`;
+}
+function vUsers() {
+  return `<div class="toolbar"><input data-f="uq" placeholder="Search name, phone, city…" value="${esc(ui.uq)}"></div><div class="tbl-wrap" id="tbl">${usersTable(usersList())}</div>`;
+}
+
+/* ---------- reports ---------- */
+function vReports() {
+  const rows = S.reports;
+  if (!rows.length) return `<div class="panel">${empty('No reports.')}</div>`;
+  return `<div class="tbl-wrap"><table><thead><tr><th>When</th><th>Reporter</th><th>Reported user</th><th>Listing</th><th>Reason</th><th>Status</th><th></th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${when(r.created_at)}</td><td>${esc(pname(r.reporter))}</td><td>${esc(pname(r.user_id))}</td>
+      <td>${r.listing_id && L(r.listing_id) ? esc(L(r.listing_id).title) : '—'}</td><td class="wrap">${esc(r.reason)}</td>
+      <td>${pill(r.status, r.status === 'open' ? 'warn' : 'ok')}</td>
+      <td><div class="acts">${btn('rResolve', r.id, r.status === 'open' ? 'Resolve' : 'Reopen', r.status === 'open' ? '' : 'gh')}${btn('rBan', r.user_id, 'Ban user', 'red')}${r.listing_id ? btn('rRemove', r.listing_id, 'Remove listing', 'red') : ''}</div></td></tr>`).join('') +
+    `</tbody></table></div>`;
+}
+
+/* ---------- applications ---------- */
+function vApplications() {
+  const rows = S.applications;
+  if (!rows.length) return `<div class="panel">${empty('No job applications yet.')}</div>`;
+  return `<div class="tbl-wrap"><table><thead><tr><th>When</th><th>Applicant</th><th>Phone</th><th>Job</th><th>Note</th><th>CV</th><th>Status</th><th></th></tr></thead><tbody>` +
+    rows.map(a => `<tr><td>${when(a.created_at)}</td><td><b>${esc(a.name)}</b></td><td>${esc(a.phone)}</td>
+      <td>${L(a.listing_id) ? esc(L(a.listing_id).title) : '—'}</td><td class="wrap">${esc(a.note)}</td>
+      <td>${a.cv_url ? btn('aCv', a.id, a.cv_name || 'Open CV') : '—'}</td><td>${pill(a.status, a.status === 'shortlisted' ? 'ok' : a.status === 'rejected' ? 'bad' : 'warn')}</td>
+      <td><div class="acts"><button class="btn sm" data-act="aStatus" data-id="${a.id}" data-s="shortlisted">Shortlist</button><button class="btn sm red" data-act="aStatus" data-id="${a.id}" data-s="rejected">Reject</button><button class="btn sm gh" data-act="aStatus" data-id="${a.id}" data-s="pending">Reset</button></div></td></tr>`).join('') +
+    `</tbody></table></div>`;
+}
+
+/* ---------- calls ---------- */
+function vCalls() {
+  const rows = S.calls;
+  if (!rows.length) return `<div class="panel">${empty('No calls yet.')}</div>`;
+  const talk = rows.reduce((n, c) => n + callSecs(c), 0);
+  return `<div class="stats">${stat(rows.length, 'Calls')}${stat(rows.filter(c => c.connected_at).length, 'Answered')}${stat(dur(talk), 'Total talk time')}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>When</th><th>Caller</th><th>Callee</th><th>Status</th><th>Connected</th><th>Ended</th><th>Talked</th></tr></thead><tbody>` +
+    rows.slice(0, 800).map(c => { const [t, cls] = callStatus(c); return `<tr><td>${when(c.created_at)}</td><td>${esc(pname(c.caller))}</td><td>${esc(pname(c.callee))}</td>
+      <td>${pill(t, cls)}</td><td>${when(c.connected_at)}</td><td>${when(c.ended_at)}</td><td>${c.connected_at && c.ended_at ? dur(callSecs(c)) : '—'}</td></tr>`; }).join('') +
+    `</tbody></table></div>`;
+}
+
+/* ---------- announcements ---------- */
+function vAnnounce() {
+  return `<div class="panel" style="max-width:720px"><h3>Send an announcement to every user</h3>
+    <p class="muted">It appears in each user's notifications. Use it for news, maintenance or rules.</p>
+    <label class="field">Title<input id="annT" maxlength="80" placeholder="e.g. Maintenance tonight"></label>
+    <label class="field">Message<textarea id="annB" maxlength="500" placeholder="Write the message users will read"></textarea></label>
+    <div class="acts" style="justify-content:flex-end"><button class="btn" data-act="sendAnn">Send to ${S.profiles.length} users</button></div></div>`;
+}
+async function sendAnnouncement() {
+  const title = ($('#annT').value || '').trim(), text = ($('#annB').value || '').trim();
+  if (!title || !text) return toast('Write a title and a message first.');
+  if (!confirm(`Send "${title}" to all ${S.profiles.length} users?`)) return;
+  const rows = S.profiles.map(p => ({ user_id: p.id, kind: 'nAnnounce', ref: { title, text } }));
+  for (let i = 0; i < rows.length; i += 200) await api('/rest/v1/notifications', { method: 'POST', body: rows.slice(i, i + 200), prefer: 'return=minimal' });
+  toast('Announcement sent'); $('#annT').value = ''; $('#annB').value = '';
+}
+
+/* ---------- layout and order ---------- */
+function arrFor(g) {
+  if (g === 'home') return LD.home;
+  if (g === 'types') return LD.types;
+  LD.cats[ui.cat] = LD.cats[ui.cat] || [...CATS[ui.cat]];
+  return LD.cats[ui.cat];
+}
+function hiddenFor(g) {
+  if (g === 'home') return LD.hiddenHome;
+  if (g === 'types') return LD.hiddenTypes;
+  LD.hiddenCats[ui.cat] = LD.hiddenCats[ui.cat] || [];
+  return LD.hiddenCats[ui.cat];
+}
+function moveItem(g, id, d) {
+  const a = arrFor(g), i = a.indexOf(id), j = i + d;
+  if (i < 0 || j < 0 || j >= a.length) return;
+  [a[i], a[j]] = [a[j], a[i]];
+  redrawLayout();
+}
+function toggleHide(g, id) {
+  const h = hiddenFor(g), i = h.indexOf(id);
+  if (i >= 0) h.splice(i, 1); else h.push(id);
+  redrawLayout();
+}
+function rowsFor(g, ids, nameOf, labelKey) {
+  const hidden = hiddenFor(g);
+  return `<div class="sort">${ids.map((id, i) => {
+    const off = hidden.includes(id), lk = labelKey ? labelKey(id) : null, lbl = lk ? (LD.labels[lk] || ['', '', '', '']) : null;
+    return `<div class="row ${off ? 'off' : ''}">
+      <button class="btn sm gh" data-act="mv" data-g="${g}" data-id="${id}" data-d="-1" ${i === 0 ? 'disabled' : ''}>▲</button>
+      <button class="btn sm gh" data-act="mv" data-g="${g}" data-id="${id}" data-d="1" ${i === ids.length - 1 ? 'disabled' : ''}>▼</button>
+      <span class="k">${i + 1}. ${esc(nameOf(id))}</span>
+      ${lk ? `<div class="lbls">${LANGS.map((l, j) => `<input data-lbl="${lk}" data-j="${j}" placeholder="${l}" value="${esc(lbl[j] || '')}">`).join('')}</div>` : '<span style="flex:1"></span>'}
+      <button class="btn sm ${off ? '' : 'gold'}" data-act="hide" data-g="${g}" data-id="${id}">${off ? 'Show' : 'Hide'}</button></div>`;
+  }).join('')}</div>`;
+}
+function vLayout() {
+  if (!LD) LD = structuredClone(S.layout);
+  LD.labels = LD.labels || {}; LD.cats = LD.cats || {}; LD.hiddenCats = LD.hiddenCats || {};
+  const homeName = id => (HOME.find(h => h[0] === id) || [id, id])[1];
+  const typeNm = id => typeName(id);
+  const ordered = (list, all) => [...list.filter(x => all.includes(x)), ...all.filter(x => !list.includes(x))];
+  LD.home = ordered(LD.home, HOME.map(h => h[0]));
+  LD.types = ordered(LD.types, TYPES.map(t => t[0]));
+  const catIds = ordered(LD.cats[ui.cat] || [], CATS[ui.cat]);
+  return `<div class="panel"><h3>Home screen order</h3><p class="muted">Top to bottom. Hidden sections do not appear in the app. The search bar and top bar always stay at the top.</p>${rowsFor('home', LD.home, homeName, null)}</div>
+    <div class="panel"><h3>Listing types (Home tiles and Explore)</h3><p class="muted">Order, hide, and rename per language. An empty field keeps the default name.</p>${rowsFor('types', LD.types, typeNm, id => (TYPES.find(t => t[0] === id) || [])[2])}</div>
+    <div class="panel"><h3>Subcategories</h3><div class="tabs">${TYPES.map(([k, n]) => `<button class="${ui.cat === k ? 'on' : ''}" data-act="ctab" data-id="${k}">${n}</button>`).join('')}</div>
+      ${rowsFor('cats', catIds, id => id, id => id)}</div>
+    <div class="acts" style="justify-content:flex-end"><button class="btn gh" data-act="layoutReset">Reset to default</button><button class="btn" data-act="layoutSave">Save layout</button></div>`;
+}
+async function saveLayout() {
+  await api('/rest/v1/kc_config?on_conflict=id', { method: 'POST', body: { id: 'layout', data: LD, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  S.layout = structuredClone(LD);
+  toast('Layout saved. The app uses it the next time it opens.');
+}
+
+/* ---------- dialog ---------- */
+function openDialog(title, body, onOk) {
+  const d = $('#dlg'), f = $('#dlgForm');
+  f.innerHTML = `<h3 style="margin:0 0 14px">${esc(title)}</h3>${body}<div class="acts" style="justify-content:flex-end;margin-top:16px"><button class="btn gh" type="button" data-cancel>Cancel</button><button class="btn" type="submit">Save</button></div>`;
+  f.onsubmit = async e => { e.preventDefault(); try { await onOk(new FormData(f)); d.close(); } catch (err) { toast(err.message); } };
+  f.querySelector('[data-cancel]').onclick = () => d.close();
+  d.showModal();
+}
+async function openCv(a) {
+  const path = String(a.cv_url || '').replace(/^sb:cvs\//, '');
+  const r = await api(`/storage/v1/object/sign/cvs/${path}`, { method: 'POST', body: { expiresIn: 600 } });
+  const u = r.signedURL || r.signedUrl;
+  if (!u) throw new Error('Could not open the CV.');
+  window.open(BASE() + '/storage/v1' + u, '_blank', 'noopener');
+}
+
+/* ---------- views and actions ---------- */
+const VIEW = { overview: vOverview, layout: vLayout, listings: vListings, approvals: vApprovals, users: vUsers, reports: vReports, applications: vApplications, calls: vCalls, announce: vAnnounce };
+const TABLES = { listings: () => listingsTable(filterListings(S.listings)), users: () => usersTable(usersList()) };
+const ACT = {
+  page(d) { page = d.id; if (page === 'layout') LD = null; render(); },
+  async reload() { await loadAll(); LD = null; render(); toast('Data refreshed'); },
+  signOut() { signOut(); },
+  lApprove(d) { const l = L(d.id), was = l.status; return patchRow('listings', l.id, { status: 'active' }, 'Approved').then(() => { if (was === 'pending') notifyOwner(l, 'nApproved'); }); },
+  lReject(d) { const l = L(d.id), was = l.status; return patchRow('listings', l.id, { status: 'removed' }, 'Rejected').then(() => { if (was === 'pending') notifyOwner(l, 'nRejected'); }); },
+  lSold: d => patchRow('listings', d.id, { status: 'sold' }, 'Marked as sold'),
+  lRemove: d => patchRow('listings', d.id, { status: 'removed' }, 'Removed'),
+  lActive: d => patchRow('listings', d.id, { status: 'active' }, 'Reactivated'),
+  lFeat: d => { const l = L(d.id); return patchRow('listings', l.id, { featured: !l.featured }, l.featured ? 'Unpinned' : 'Pinned to top'); },
+  lEdit: d => editListing(L(d.id)),
+  async lDel(d) {
+    const l = L(d.id); if (!confirm(`Delete "${l.title}" permanently?`)) return;
+    await api(`/rest/v1/listings?id=eq.${l.id}`, { method: 'DELETE', prefer: 'return=minimal' });
+    S.listings = S.listings.filter(x => x.id !== l.id); toast('Listing deleted'); render();
+  },
+  uVerify: d => { const p = U(d.id); return patchRow('profiles', p.id, { verified: !p.verified }, 'Updated'); },
+  uBan: d => { const p = U(d.id); if (!p.banned && !confirm(`Ban ${p.name}? Their listings will be hidden.`)) return; return patchRow('profiles', p.id, { banned: !p.banned }, p.banned ? 'User unbanned' : 'User banned'); },
+  uRole: d => { const p = U(d.id); if (p.id === S.me.id) return toast('You cannot change your own role.'); return patchRow('profiles', p.id, { role: p.role === 'admin' ? 'user' : 'admin' }, 'Role updated'); },
+  async uDel(d) {
+    const p = U(d.id); if (p.id === S.me.id) return toast('You cannot delete your own account.');
+    if (!confirm(`Delete ${p.name} and all their data? This cannot be undone.`)) return;
+    await api('/rest/v1/rpc/kc_admin_delete_user', { method: 'POST', body: { p_id: p.id } });
+    S.profiles = S.profiles.filter(x => x.id !== p.id); toast('User deleted'); render();
+  },
+  rResolve: d => { const r = S.reports.find(x => x.id === d.id); const st = r.status === 'open' ? 'resolved' : 'open'; return patchRow('reports', r.id, { status: st }, 'Report updated'); },
+  rBan: d => { const p = U(d.id); if (!confirm(`Ban ${p ? p.name : 'this user'}?`)) return; return patchRow('profiles', d.id, { banned: true }, 'User banned'); },
+  rRemove: d => patchRow('listings', d.id, { status: 'removed' }, 'Listing removed'),
+  aStatus: d => patchRow('applications', d.id, { status: d.s }, 'Application updated'),
+  aCv: d => openCv(S.applications.find(a => a.id === d.id)).catch(e => toast(e.message)),
+  sendAnn: () => sendAnnouncement(),
+  ctab(d) { ui.cat = d.id; redrawLayout(); },
+  mv(d) { moveItem(d.g, d.id, +d.d); },
+  hide(d) { toggleHide(d.g, d.id); },
+  layoutSave: () => saveLayout(),
+  layoutReset() { LD = structuredClone(DEF); redrawLayout(); toast('Reset (press Save layout to keep it)'); },
+};
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.disabled) return;
+  const fn = ACT[b.dataset.act];
+  if (!fn) return;
+  try { await fn(b.dataset); } catch (err) { toast(err.message); }
+});
+document.addEventListener('input', e => { const f = e.target.dataset && e.target.dataset.f; if (f) { ui[f] = e.target.value; redraw(); } });
+document.addEventListener('change', e => {
+  const f = e.target.dataset && e.target.dataset.f;
+  if (f) { ui[f] = e.target.value; redraw(); return; }
+  const k = e.target.dataset && e.target.dataset.lbl;
+  if (k) { const j = +e.target.dataset.j; LD.labels[k] = LD.labels[k] || ['', '', '', '']; LD.labels[k][j] = e.target.value.trim(); }
+});
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.lbl;
+  if (k && LD) { const j = +e.target.dataset.j; LD.labels[k] = LD.labels[k] || ['', '', '', '']; LD.labels[k][j] = e.target.value.trim(); }
+});
+document.addEventListener('submit', onSubmit);
+
+(async function boot() {
+  if (!CFG.url || !CFG.anonKey) loginErr = 'Set url and anonKey in window.KC_CONFIG (top of this file), then reload.';
+  if (SESSION && CFG.url) {
+    try { await checkAdmin(); await loadAll(); }
+    catch (e) { SESSION = null; localStorage.removeItem(SESSION_KEY); S.me = null; loginErr = e.message; }
+  }
+  render();
+})();
+
+</script>
+</body>
+</html>
