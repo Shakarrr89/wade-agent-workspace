@@ -86,9 +86,9 @@ const CFG = window.KC_CONFIG || {};
 const CITIES = ["Erbil", "Sulaymaniyah", "Duhok", "Zakho", "Halabja", "Kirkuk", "Mosul", "Baghdad", "Basra"];
 const CATS = {"car": ["car", "motorcycle", "truck", "commercialv"], "property": ["house", "apartment", "land", "commercial", "office"], "job": ["tech", "health", "sales", "driving", "education", "hospitality", "construction", "other"], "product": ["electronics", "phones", "computers", "furniture", "clothing", "appliances", "accessories", "sports", "services", "other"]};
 const TYPES = [['car', 'Cars', 'cars'], ['property', 'Real Estate', 'property'], ['job', 'Jobs', 'jobs'], ['product', 'Marketplace', 'market']];
-const HOME = [['hero', 'Search hero'], ['cats', 'Category tiles'], ['featured', 'Featured listings'], ['banner', 'Banner'], ['popular', 'Popular chips'], ['recent', 'Recent listings'], ['jobs', 'Jobs strip'], ['recommended', 'Recommended']];
+const HOME = [['slider', 'Home photo slider'], ['hero', 'Search hero'], ['cats', 'Category tiles'], ['featured', 'Featured listings'], ['banner', 'Banner'], ['popular', 'Popular chips'], ['recent', 'Recent listings'], ['jobs', 'Jobs strip'], ['recommended', 'Recommended']];
 const LANGS = ['English', 'Kurdish (Sorani)', 'Arabic', 'Kurmanji'];
-const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['order', 'Post order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
+const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['banners', 'Slides & sponsors'], ['order', 'Post order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
 const DEF = { home: HOME.map(h => h[0]), hiddenHome: [], types: TYPES.map(t => t[0]), hiddenTypes: [], cats: {}, hiddenCats: {}, labels: {} };
 const SESSION_KEY = 'kc-admin-session';
 
@@ -98,6 +98,7 @@ let LD = null;            // layout being edited
 let page = 'overview';
 let loginErr = '';
 const ui = { lq: '', lt: '', ls: '', lc: '', uq: '', cat: 'car', ot: '' };
+let BN = null;   // slides draft
 let OD = null; // post order draft: { kind, ids, dirty }
 
 const $ = s => document.querySelector(s);
@@ -160,6 +161,8 @@ async function loadAll() {
     safe('/rest/v1/kc_calls?select=*&order=created_at.desc&limit=1000'),
     safe('/rest/v1/kc_config?id=eq.layout&select=data', [])]);
   S.profiles = profiles || []; S.listings = listings || []; S.reports = reports || []; S.applications = applications || []; S.calls = calls || [];
+  const bn = await safe('/rest/v1/kc_config?id=eq.banners&select=data', []);
+  S.banners = (bn[0] && bn[0].data) || {}; BN = null;
   S.layout = { ...structuredClone(DEF), ...((cfg && cfg[0] && cfg[0].data) || {}) };
 }
 async function patchRow(table, id, patch, msg) {
@@ -479,10 +482,56 @@ async function openCv(a) {
 }
 
 /* ---------- views and actions ---------- */
-const VIEW = { overview: vOverview, layout: vLayout, order: vOrder, listings: vListings, approvals: vApprovals, users: vUsers, reports: vReports, applications: vApplications, calls: vCalls, announce: vAnnounce };
+/* ---------- home photo slider ---------- */
+function bannersDraft() { if (!BN) { const c = S.banners || {}; BN = { slides: (c.slides || []).map(x => ({ ...x })), seconds: c.seconds || 4 }; } return BN; }
+function vBanners() {
+  const d = bannersDraft();
+  return `<div class="panel"><h3>Home photo slider</h3><p class="muted">Photos slide automatically on the home screen and can be swiped. Tapping a photo opens its link. Use it for sponsors, offers or news. Use the arrows to choose which photo comes first, middle and last.</p>
+    <div class="toolbar"><input type="file" id="bupload" accept="image/*" multiple style="flex:1">
+      <label class="field" style="flex-direction:row;align-items:center;gap:8px">Seconds per photo <input type="number" min="2" max="15" data-bsec value="${d.seconds}" style="width:90px"></label></div>
+    <div class="acts" style="justify-content:flex-end"><button class="btn" data-act="bSave">Save slider</button></div></div>
+    <div class="sort">${d.slides.length ? d.slides.map((s, i) => `<div class="row ${s.active ? '' : 'off'}">
+      <span class="k" style="min-width:auto"><b>${i + 1}</b></span>
+      <img src="${esc(s.img)}" alt="" style="width:132px;height:74px;object-fit:cover;border-radius:10px;background:var(--soft)">
+      <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <input placeholder="Title (optional)" value="${esc(s.title || '')}" data-bs="${i}" data-bk="title">
+        <input placeholder="Link, e.g. https://sponsor.com (optional)" value="${esc(s.link || '')}" data-bs="${i}" data-bk="link">
+      </div>
+      <label class="field" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-bs="${i}" data-bk="active" ${s.active ? 'checked' : ''}> Show</label>
+      <button class="btn sm gh" data-act="bMove" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>▲</button>
+      <button class="btn sm gh" data-act="bMove" data-i="${i}" data-d="1" ${i === d.slides.length - 1 ? 'disabled' : ''}>▼</button>
+      <button class="btn sm red" data-act="bDel" data-i="${i}">Remove</button></div>`).join('') : empty('No photos yet. Choose one or more photos above, then press Save slider.')}</div>`;
+}
+async function uploadSlides(files) {
+  if (!files || !files.length) return;
+  const d = bannersDraft();
+  for (const f of files) {
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    const r = await fetch(`${BASE()}/storage/v1/object/banners/${name}`, { method: 'POST', headers: { apikey: CFG.anonKey, Authorization: 'Bearer ' + SESSION.access_token, 'Content-Type': f.type || 'image/jpeg' }, body: f });
+    if (!r.ok) { toast('Upload failed: ' + (await r.text()).slice(0, 140)); continue; }
+    d.slides.push({ id: name, img: `${BASE()}/storage/v1/object/public/banners/${name}`, title: '', link: '', active: true, order: d.slides.length });
+  }
+  const input = $('#bupload'); if (input) input.value = '';
+  render(); toast('Photos added. Press Save slider when you are done.');
+}
+async function saveSlides() {
+  const d = bannersDraft();
+  d.slides.forEach((s, i) => { s.order = i; });
+  await api('/rest/v1/kc_config?on_conflict=id', { method: 'POST', body: { id: 'banners', data: { slides: d.slides, seconds: d.seconds }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
+  S.banners = { slides: d.slides.map(x => ({ ...x })), seconds: d.seconds };
+  toast('Slider saved. The app shows it the next time it opens.');
+}
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'bupload') { uploadSlides(t.files).catch(err => toast(err.message)); return; }
+  if (!BN) return;
+  if (t.dataset.bs !== undefined && t.dataset.bk) { const s = BN.slides[+t.dataset.bs]; if (s) s[t.dataset.bk] = t.dataset.bk === 'active' ? t.checked : t.value.trim(); }
+  if (t.dataset.bsec !== undefined) BN.seconds = Math.max(2, Math.min(15, +t.value || 4));
+});
+const VIEW = { overview: vOverview, layout: vLayout, banners: vBanners, order: vOrder, listings: vListings, approvals: vApprovals, users: vUsers, reports: vReports, applications: vApplications, calls: vCalls, announce: vAnnounce };
 const TABLES = { listings: () => listingsTable(filterListings(S.listings)), users: () => usersTable(usersList()), order: () => orderTable() };
 const ACT = {
-  page(d) { page = d.id; if (page === 'layout') LD = null; if (page !== 'order') OD = null; render(); },
+  page(d) { page = d.id; if (page === 'layout') LD = null; if (page === 'banners') BN = null; if (page !== 'order') OD = null; render(); },
   async reload() { await loadAll(); LD = null; render(); toast('Data refreshed'); },
   signOut() { signOut(); },
   lApprove(d) { const l = L(d.id), was = l.status; return patchRow('listings', l.id, { status: 'active' }, 'Approved').then(() => { if (was === 'pending') notifyOwner(l, 'nApproved'); }); },
@@ -513,6 +562,9 @@ const ACT = {
   aCv: d => openCv(S.applications.find(a => a.id === d.id)).catch(e => toast(e.message)),
   sendAnn: () => sendAnnouncement(),
   ctab(d) { ui.cat = d.id; redrawLayout(); },
+  bMove(d) { const a = bannersDraft().slides, i = +d.i, j = i + +d.d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; render(); },
+  bDel(d) { bannersDraft().slides.splice(+d.i, 1); render(); },
+  bSave: () => saveSlides(),
   ordMove(d) { ensureOD(); const i = OD.ids.indexOf(d.id); moveTo(d.id, i + +d.d); },
   ordTop(d) { moveTo(d.id, 0); },
   ordBottom(d) { ensureOD(); moveTo(d.id, OD.ids.length - 1); },
