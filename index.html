@@ -501,10 +501,17 @@ h1 .bl,h2 .bl{width:30px;height:30px;vertical-align:-8px}
 .cu-av{width:132px;height:132px;border-radius:50%;background:#0E6B33 center/cover;border:4px solid #F2B616;display:grid;place-items:center;font-size:54px;font-weight:700}
 .cu-av.pulse{animation:cupulse 1.6s infinite}@keyframes cupulse{0%{box-shadow:0 0 0 0 rgba(242,182,22,.55)}100%{box-shadow:0 0 0 38px rgba(242,182,22,0)}}
 #callui h2{font-size:26px}.cu-t{opacity:.85;font-size:16px;font-variant-numeric:tabular-nums}
-.cu-b{display:flex;gap:42px;margin-top:40px}
-.cu-btn{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;display:grid;place-items:center;position:relative}
-.cu-btn small{position:absolute;top:76px;font-size:12px;white-space:nowrap}
-.cu-btn svg{width:30px;height:30px}.cu-btn.red{background:#D93025}.cu-btn.red svg{transform:rotate(135deg)}.cu-btn.grn{background:#1E9E4F}.cu-btn.on{background:#fff;color:#032F16}
+.cu-b{display:flex;gap:30px;margin-top:44px;align-items:flex-start}
+.cu-btn{width:76px;height:76px;border-radius:24px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24);color:#fff;display:grid;place-items:center;position:relative;transition:transform .15s,background .2s}
+.cu-btn:active{transform:scale(.94)}
+.cu-btn .i{width:30px;height:30px}
+.cu-btn small{position:absolute;top:84px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;opacity:.92}
+.cu-btn.red{background:#e5343d;border-color:transparent;box-shadow:0 8px 20px rgba(229,52,61,.35)}
+.cu-btn.red .i{transform:rotate(135deg)}
+.cu-btn.grn{background:#F2B616;border-color:transparent;color:#032F16;box-shadow:0 8px 20px rgba(242,182,22,.35)}
+.cu-btn.on{background:#F2B616;border-color:transparent;color:#032F16;box-shadow:0 8px 20px rgba(242,182,22,.35)}
+.cu-listen{margin-top:18px;background:#F2B616;color:#032F16;border:0;border-radius:16px;padding:10px 18px;font-weight:600;display:flex;gap:8px;align-items:center;font-size:14px}
+.cu-listen .i{width:20px;height:20px}
 </style>
 </head>
 <body>
@@ -803,7 +810,7 @@ shield:'<path class="f" fill-rule="evenodd" d="M12 2.500l8 3v6c0 5-4 8.500-8 10-
 doc:'<path d="M6 3h8.500L19 7.500V21H6zM14 3v5h5"/><path class="g" d="M9 13h7M9 17h5"/>',
 more:'<path d="M5 12h.01M19 12h.01"/><circle class="gf" cx="12" cy="12" r="1.6"/>',
 clip:'<path class="f" fill-rule="evenodd" d="M4 7h4l2-3h4l2 3h4v13H4zM12 9a4.300 4.300 0 100 8.600 4.300 4.300 0 000-8.600z"/><circle class="gf" cx="12" cy="13.3" r="2.2"/>',
-locate:'<path d="M12 6a6 6 0 100 12 6 6 0 000-12zM12 2v4M12 18v4M2 12h4M18 12h4"/><circle class="gf" cx="12" cy="12" r="2.4"/>'};
+locate:'<path d="M12 6a6 6 0 100 12 6 6 0 000-12zM12 2v4M12 18v4M2 12h4M18 12h4"/><circle class="gf" cx="12" cy="12" r="2.4"/>',mic:'<rect class="f" x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',micOff:'<path d="M9 9V6a3 3 0 0 1 5.6-1.5M15 11.2V6M5.5 11a6.5 6.5 0 0 0 11 4.6M12 17.5V21M8.5 21h7"/><path d="M3.5 3.5l17 17"/>',phone:'<path class="f" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/>'};
 const NUDGE={building:'0 -1.25',home:'0 -1.5',search:'-.25 -.25',user:'0 -.4',bell:'0 .45',pin:'0 .25',car:'0 -1.25',job:'0 -1.25',product:'0 -.75',list:'.75 0',out:'.5 0',doc:'-.5 0'};
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${NUDGE[n]?`<g transform="translate(${NUDGE[n]})">${P[n]}</g>`:P[n]}</svg>`;
 const LOGO=`<img class="logo-img" src="${window.KC_MARK}" alt="KurdConnect">`;
@@ -1431,20 +1438,27 @@ document.addEventListener('change',e=>{const k=e.target.dataset.ch;if(k)Promise.
 function applyLang(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'||lang==='ckb'?'rtl':'ltr'}
 let polling=false;
 async function sync(){if(polling||document.hidden||!D)return;polling=true;try{const before=unread()+':'+unreadN();D=await db.load();if(R.v==='chat')await paintChat();if(before!==unread()+':'+unreadN()){nav();if(['chats','notifs'].includes(R.v))render(true)}}catch(e){console.warn(e)}finally{polling=false}}
+T.cTapListen=['Tap to hear the caller','کلیک بکە بۆ بیستنی بانگکەر','اضغط للاستماع إلى المتصل','Bitikîne ji bo guhdarîkirina bangkerê'];
 /* ---------- in-app voice calls: WebRTC audio, signalling through Supabase, push alert when the app is closed ---------- */
 const PHONE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>';
 const Call=(()=>{
   const cfg=()=>window.KC_CONFIG,ICE=()=>[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},...(cfg().turn||[])];
-  let st=null,ui=null,actx=null,toneT=null,idleT=null,pushed=false;const done=new Set(),audio=new Audio();audio.autoplay=true;
+  let st=null,ui=null,actx=null,toneT=null,idleT=null,pushed=false;const done=new Set(),audio=new Audio();audio.autoplay=true;audio.preload='auto';audio.setAttribute('playsinline','');
   const on=()=>!db.demo&&!!db.me,q=(path,o)=>db.req(path,o);
   function tone(kind){stopTone();try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{return}
     const beep=()=>{const g=actx.createGain();g.gain.value=.13;g.connect(actx.destination);(kind==='in'?[523,659,784]:[440,480]).forEach((f,i)=>{const o=actx.createOscillator();o.frequency.value=f;o.connect(g);o.start(actx.currentTime+(kind==='in'?i*.22:0));o.stop(actx.currentTime+(kind==='in'?i*.22+.2:1))});if(kind==='in')navigator.vibrate?.([500,250,500])};
     beep();toneT=setInterval(beep,kind==='in'?2200:3000)}
   function stopTone(){clearInterval(toneT);toneT=null;navigator.vibrate?.(0)}
-  function render(mode,text){const o=user(st.peer);if(!ui){ui=document.createElement('div');ui.id='callui';ui.onclick=e=>{const a=e.target.closest('[data-cu]')?.dataset.cu;if(a)({accept,decline,end,mute})[a]?.()};document.body.append(ui)}
-    ui.innerHTML=`<div class="cu-av ${st.live?'':'pulse'}" style="${o.avatar?`background-image:url('${esc(o.avatar)}')`:''}">${o.avatar?'':esc((o.name||'?')[0])}</div><h2 dir="auto">${esc(o.name)}</h2><p class="cu-t">${text}</p><div class="cu-b">${mode==='in'?`<button class="cu-btn red" data-cu="decline">${PHONE}<small>${t('cDecline')}</small></button><button class="cu-btn grn" data-cu="accept">${PHONE}<small>${t('cAccept')}</small></button>`:`<button class="cu-btn ${st.muted?'on':''}" data-cu="mute"><span style="font-size:26px">${st.muted?'🔇':'🎤'}</span><small>${t('cMute')}</small></button><button class="cu-btn red" data-cu="end">${PHONE}<small>${t('cEnd')}</small></button>`}</div>`}
+  function render(mode,text){const o=user(st.peer);if(!ui){ui=document.createElement('div');ui.id='callui';ui.onclick=e=>{const a=e.target.closest('[data-cu]')?.dataset.cu;if(a)({accept,decline,end,mute,listen})[a]?.()};document.body.append(ui)}
+    const bar=mode==='in'
+      ?`<button class="cu-btn red" data-cu="decline" aria-label="${t('cDecline')}">${ic('phone')}<small>${t('cDecline')}</small></button><button class="cu-btn grn" data-cu="accept" aria-label="${t('cAccept')}">${ic('phone')}<small>${t('cAccept')}</small></button>`
+      :`<button class="cu-btn ${st.muted?'on':''}" data-cu="mute" aria-label="${t('cMute')}">${ic(st.muted?'micOff':'mic')}<small>${t('cMute')}</small></button><button class="cu-btn red" data-cu="end" aria-label="${t('cEnd')}">${ic('phone')}<small>${t('cEnd')}</small></button>`;
+    ui.innerHTML=`<div class="cu-av ${st.live?'':'pulse'}" style="${o.avatar?`background-image:url('${esc(o.avatar)}')`:''}">${o.avatar?'':esc((o.name||'?')[0])}</div><h2 dir="auto">${esc(o.name)}</h2><p class="cu-t">${text}</p>${st.needTap?`<button class="cu-listen" data-cu="listen">${ic('mic')}${t('cTapListen')}</button>`:''}<div class="cu-b">${bar}</div>`}
+  function unlockAudio(){try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}}
+  function playRemote(){audio.play().then(()=>{if(st&&st.needTap){st.needTap=false;if(ui)render('live',ui.querySelector('.cu-t')?.textContent||'')}}).catch(()=>{if(st&&!st.needTap){st.needTap=true;if(ui)render('live',ui.querySelector('.cu-t')?.textContent||'')}})}
+  function listen(){if(!st)return;unlockAudio();st.needTap=false;audio.play().catch(()=>{});if(ui)render('live',ui.querySelector('.cu-t')?.textContent||'')}
   function newPC(){const pc=new RTCPeerConnection({iceServers:ICE()});st.pc=pc;st.stream.getTracks().forEach(x=>pc.addTrack(x,st.stream));
-    pc.onicecandidate=e=>{if(e.candidate)sendIce(e.candidate.toJSON())};pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play?.().catch(()=>{})};
+    pc.onicecandidate=e=>{if(e.candidate)sendIce(e.candidate.toJSON())};pc.ontrack=e=>{audio.srcObject=e.streams[0]||new MediaStream([e.track]);audio.volume=1;audio.muted=false;playRemote()};
     pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected')live();else if(pc.connectionState==='failed')finish('failed')};return pc}
   function sendIce(c){if(!st.id){st.ice.push(c);return}q('/rest/v1/kc_call_ice',{method:'POST',body:{call_id:st.id,from_user:db.me,candidate:c},headers:{Prefer:'return=minimal'}}).catch(()=>{})}
   function live(){if(!st||st.live)return;st.live=1;stopTone();st.t0=Date.now();render('live','00:00');st.clock=setInterval(()=>{const n=Math.floor((Date.now()-st.t0)/1000),el=ui?.querySelector('.cu-t');if(el)el.textContent=String(n/60|0).padStart(2,'0')+':'+String(n%60).padStart(2,'0')},1000)}
@@ -1458,7 +1472,7 @@ const Call=(()=>{
       if(me.pc?.remoteDescription){const rows=await q(`/rest/v1/kc_call_ice?call_id=eq.${me.id}&from_user=neq.${db.me}&select=id,candidate&order=created_at.asc`);for(const r of rows||[]){if(me.seen.has(r.id))continue;me.seen.add(r.id);try{await me.pc.addIceCandidate(r.candidate)}catch{}}}
     }catch{}finally{me.busy=0}}
   async function mic(){try{return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch{toast(t('cMic'));return null}}
-  async function start(peer){if(st||!on()||peer===db.me)return;const stream=await mic();if(!stream)return;
+  async function start(peer){if(st||!on()||peer===db.me)return;unlockAudio();const stream=await mic();if(!stream)return;
     st={role:'caller',peer,stream,ice:[],seen:new Set(),muted:false};render('live',t('cCalling'));tone('out');
     try{const pc=newPC();await pc.setLocalDescription(await pc.createOffer());
       const[row]=await q('/rest/v1/kc_calls',{method:'POST',body:{caller:db.me,callee:peer,status:'ringing',offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}},headers:{Prefer:'return=representation'}});
@@ -1468,12 +1482,12 @@ const Call=(()=>{
     }catch(e){finish('failed');fail(e)}}
   function incoming(r){st={role:'callee',peer:r.caller,id:r.id,offer:r.offer,seen:new Set(),muted:false};done.add(r.id);render('in',t('cRinging'));tone('in');
     st.poll=setInterval(tick,1500);st.to=setTimeout(()=>{if(st&&!st.live&&!st.accepting)finish('missed',true)},45000)}
-  async function accept(){if(!st||st.accepting)return;st.accepting=1;stopTone();const stream=await mic();if(!stream)return decline();st.stream=stream;
+  async function accept(){if(!st||st.accepting)return;st.accepting=1;stopTone();unlockAudio();const stream=await mic();if(!stream)return decline();st.stream=stream;stream.getAudioTracks().forEach(x=>x.enabled=true);
     try{const pc=newPC();await pc.setRemoteDescription(st.offer);await pc.setLocalDescription(await pc.createAnswer());
       await setStatus('accepted',{answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});render('live',t('cConnecting'))}catch(e){finish('failed');fail(e)}}
   async function decline(){await setStatus('declined');finish(null,true)}
   async function end(){await setStatus('ended');finish(null,true)}
-  function mute(){if(!st)return;st.muted=!st.muted;st.stream?.getAudioTracks().forEach(x=>x.enabled=!st.muted);render('live',ui.querySelector('.cu-t').textContent)}
+  function mute(){if(!st)return;st.muted=!st.muted;st.stream?.getAudioTracks().forEach(x=>x.enabled=!st.muted);render('live',ui?.querySelector('.cu-t')?.textContent||'')}
   async function idle(){clearTimeout(idleT);
     if(on()){try{if(!st){const since=new Date(Date.now()-45000).toISOString(),[r]=await q(`/rest/v1/kc_calls?callee=eq.${db.me}&status=eq.ringing&created_at=gt.${encodeURIComponent(since)}&order=created_at.desc&limit=1&select=id,caller,offer`)||[];if(r&&!done.has(r.id))incoming(r)}
       if(!pushed&&cfg().vapid&&'Notification' in window&&Notification.permission==='granted'){pushed=true;subscribe().catch(()=>{})}}catch{}}
