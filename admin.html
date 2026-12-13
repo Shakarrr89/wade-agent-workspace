@@ -91,6 +91,17 @@ const LANGS = ['English', 'Kurdish (Sorani)', 'Arabic', 'Kurmanji'];
 const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['banners', 'Slides & sponsors'], ['order', 'Post order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
 const DEF = { home: HOME.map(h => h[0]), hiddenHome: [], types: TYPES.map(t => t[0]), hiddenTypes: [], cats: {}, hiddenCats: {}, labels: {} };
 const SESSION_KEY = 'kc-admin-session';
+const TP = {};   // table names chosen at sign-in: kc_<name> (what the app writes) or <name>
+const TBL = ['profiles', 'listings', 'reports', 'applications', 'notifications'];
+const tbl = n => TP[n] || n;
+async function detectTables() {
+  for (const n of TBL) {
+    TP[n] = n;
+    for (const c of ['kc_' + n, n]) {
+      try { await api(`/rest/v1/${c}?select=*&limit=1`); TP[n] = c; break; } catch (e) { /* try the next name */ }
+    }
+  }
+}
 
 let SESSION = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
 let S = { me: null, profiles: [], listings: [], reports: [], applications: [], calls: [], layout: structuredClone(DEF) };
@@ -146,7 +157,8 @@ async function authCall(grant, payload) {
   return j;
 }
 async function checkAdmin() {
-  const rows = await api(`/rest/v1/profiles?id=eq.${SESSION.user.id}&select=id,name,role,banned`);
+  await detectTables();
+  const rows = await api(`/rest/v1/${tbl('profiles')}?id=eq.${SESSION.user.id}&select=id,name,role,banned`);
   const me = rows && rows[0];
   if (!me || me.role !== 'admin' || me.banned) throw new Error('This account is not an admin.');
   S.me = me;
@@ -154,10 +166,10 @@ async function checkAdmin() {
 async function loadAll() {
   const safe = (p, f = []) => api(p).catch(() => f);
   const [profiles, listings, reports, applications, calls, cfg] = await Promise.all([
-    api('/rest/v1/profiles?select=*&order=created_at.desc&limit=2000'),
-    api('/rest/v1/listings?select=*&order=created_at.desc&limit=3000'),
-    safe('/rest/v1/reports?select=*&order=created_at.desc&limit=1000'),
-    safe('/rest/v1/applications?select=*&order=created_at.desc&limit=1000'),
+    api(`/rest/v1/${tbl('profiles')}?select=*&order=created_at.desc&limit=2000`),
+    api(`/rest/v1/${tbl('listings')}?select=*&order=created_at.desc&limit=3000`),
+    safe(`/rest/v1/${tbl('reports')}?select=*&order=created_at.desc&limit=1000`),
+    safe(`/rest/v1/${tbl('applications')}?select=*&order=created_at.desc&limit=1000`),
     safe('/rest/v1/kc_calls?select=*&order=created_at.desc&limit=1000'),
     safe('/rest/v1/kc_config?id=eq.layout&select=data', [])]);
   S.profiles = profiles || []; S.listings = listings || []; S.reports = reports || []; S.applications = applications || []; S.calls = calls || [];
@@ -166,14 +178,14 @@ async function loadAll() {
   S.layout = { ...structuredClone(DEF), ...((cfg && cfg[0] && cfg[0].data) || {}) };
 }
 async function patchRow(table, id, patch, msg) {
-  await api(`/rest/v1/${table}?id=eq.${id}`, { method: 'PATCH', body: patch, prefer: 'return=minimal' });
+  await api(`/rest/v1/${tbl(table)}?id=eq.${id}`, { method: 'PATCH', body: patch, prefer: 'return=minimal' });
   const row = S[table].find(x => x.id === id);
   if (row) Object.assign(row, patch);
   if (msg) toast(msg);
   render();
 }
 function notifyOwner(l, kind) {
-  api('/rest/v1/notifications', { method: 'POST', body: { user_id: l.owner, kind, ref: { listing: l.id } }, prefer: 'return=minimal' }).catch(() => {});
+  api(`/rest/v1/${tbl('notifications')}`, { method: 'POST', body: { user_id: l.owner, kind, ref: { listing: l.id } }, prefer: 'return=minimal' }).catch(() => {});
 }
 
 /* ---------- sign-in ---------- */
@@ -220,7 +232,8 @@ function vDiag() {
   const host = BASE() ? new URL(BASE()).host : 'not set';
   const few = S.profiles.length <= 1 ? `<p style="color:var(--red)">Only ${S.profiles.length} user is in the database. New sign-ups from the app should appear here. If they don't, the app you use is not connected: open the app's index.html, check that its window.KC_CONFIG line has the Supabase url and anonKey, and upload that file again.</p>` : '';
   const none = S.listings.length === 0 ? `<p style="color:var(--red)">There are no posts in the database. Posts made before the app was connected are stored only on the phone that made them.</p>` : '';
-  return `<div class="panel"><h3>Connection</h3><p class="muted">Database: <b>${esc(host)}</b> · Signed in as <b>${esc(S.me.name)}</b> (${esc(S.me.role)})</p>${few}${none}</div>`;
+  const src = TBL.map(n => `<tr><td>${n}</td><td><code>${esc(tbl(n))}</code></td><td>${(S[n] || []).length}</td></tr>`).join('');
+  return `<div class="panel"><h3>Connection</h3><p class="muted">Database: <b>${esc(host)}</b> · Signed in as <b>${esc(S.me.name)}</b> (${esc(S.me.role)})</p>${few}${none}<table style="margin-top:10px"><thead><tr><th>Data</th><th>Table read</th><th>Rows</th></tr></thead><tbody>${src}</tbody></table></div>`;
 }
 function vOverview() {
   const act = S.listings.filter(l => l.status === 'active').length;
@@ -349,7 +362,7 @@ async function sendAnnouncement() {
   if (!S.profiles.length) return toast('No users are in the database, so there is nobody to send to. See the Connection panel on the Overview page.');
   if (!confirm(`Send "${title}" to all ${S.profiles.length} users?`)) return;
   const rows = S.profiles.map(p => ({ user_id: p.id, kind: 'nAnnounce', ref: { title, text } }));
-  for (let i = 0; i < rows.length; i += 200) await api('/rest/v1/notifications', { method: 'POST', body: rows.slice(i, i + 200), prefer: 'return=minimal' });
+  for (let i = 0; i < rows.length; i += 200) await api(`/rest/v1/${tbl('notifications')}`, { method: 'POST', body: rows.slice(i, i + 200), prefer: 'return=minimal' });
   toast('Announcement sent'); $('#annT').value = ''; $('#annB').value = '';
 }
 
@@ -403,7 +416,7 @@ async function saveOrder() {
   ensureOD();
   const changes = OD.ids.map((id, i) => ({ l: L(id), v: (i + 1) * 10 })).filter(x => x.l && x.l.display_order !== x.v);
   for (let i = 0; i < changes.length; i += 10) {
-    await Promise.all(changes.slice(i, i + 10).map(x => api(`/rest/v1/listings?id=eq.${x.l.id}`, { method: 'PATCH', body: { display_order: x.v }, prefer: 'return=minimal' }).then(() => { x.l.display_order = x.v; })));
+    await Promise.all(changes.slice(i, i + 10).map(x => api(`/rest/v1/${tbl('listings')}?id=eq.${x.l.id}`, { method: 'PATCH', body: { display_order: x.v }, prefer: 'return=minimal' }).then(() => { x.l.display_order = x.v; })));
   }
   OD = null; toast(`Order saved (${changes.length} posts updated). The app shows it the next time it opens.`); render();
 }
@@ -543,7 +556,7 @@ const ACT = {
   lEdit: d => editListing(L(d.id)),
   async lDel(d) {
     const l = L(d.id); if (!confirm(`Delete "${l.title}" permanently?`)) return;
-    await api(`/rest/v1/listings?id=eq.${l.id}`, { method: 'DELETE', prefer: 'return=minimal' });
+    await api(`/rest/v1/${tbl('listings')}?id=eq.${l.id}`, { method: 'DELETE', prefer: 'return=minimal' });
     S.listings = S.listings.filter(x => x.id !== l.id); toast('Listing deleted'); render();
   },
   uVerify: d => { const p = U(d.id); return patchRow('profiles', p.id, { verified: !p.verified }, 'Updated'); },
