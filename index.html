@@ -401,6 +401,52 @@ nav{border-top:2px solid rgba(242,182,22,.6)}
 :root[data-theme="dark"] .phero{background:linear-gradient(180deg,#11573A,#0B3A22 60%,#08240F)}
 :root[data-theme="dark"] .phero::after{background:linear-gradient(180deg,#08240F 0%,#0A2D18 30%,#071C10 62%,#050E08 85%,rgba(5,11,7,0) 100%)}
 .dark .menu{position:relative;z-index:1;margin-top:-8px}
+/* ---- softer dark mode (deep forest instead of black) ---- */
+:root[data-theme="dark"]{--page:#12201a;--bg:#12201a;--w:#1b2c23;--soft:#243a2e;--tile:#12201a;--ink:#f3f8f4;--mut:#aec3b5;--line:#33503f;--sh:0 4px 16px rgba(0,0,0,.28)}
+:root[data-theme="dark"] #app::before{background:
+ radial-gradient(75% 34% at 88% 30%,rgba(61,187,116,.20),transparent 72%),
+ radial-gradient(70% 30% at 8% 46%,rgba(242,182,22,.09),transparent 72%),
+ linear-gradient(180deg,#1E6B45 0%,#1A5A3B 16%,#164730 32%,#143726 48%,#12281d 64%,#12201a 78%)}
+:root[data-theme="dark"] #app[data-view="profile"]::before{background:#12201a}
+:root[data-theme="dark"] .top{background:#1E6B45}
+:root[data-theme="dark"] nav{background:#16271e}
+:root[data-theme="dark"] .phero{background:linear-gradient(180deg,#2A8A58,#1B6B43 60%,#16573A)}
+:root[data-theme="dark"] .phero::after{background:linear-gradient(180deg,#16573A 0%,#1A4B34 30%,#173B2A 60%,#12281d 85%,rgba(18,32,26,0) 100%)}
+:root[data-theme="dark"] .dark .menu{background:#1b2c23;border-color:rgba(242,182,22,.25)}
+/* ---- tabs/chips styled like the app icons: green gradient + gold ring ---- */
+.chip{border:1.5px solid rgba(14,107,51,.16);font-weight:600;transition:background .2s,border-color .2s,color .2s}
+.chip.on{background:linear-gradient(150deg,#1F8A48,#032F16);border:1.5px solid #F2B616;color:#fff;box-shadow:0 4px 10px rgba(3,47,22,.25)}
+:root[data-theme="dark"] .chip:not(.on){border-color:rgba(242,182,22,.2)}
+.btabs{padding-top:0!important}
+.sheet-s{padding:2px 14px 8px}
+.sheet-s input{width:100%;box-sizing:border-box;border:1.5px solid var(--line);background:var(--soft,#f3f3f3);color:var(--ink);border-radius:14px;padding:11px 14px;font:inherit;font-size:14px;outline:0}
+.sheet-s input:focus{border-color:#F2B616}
+.sheet-s+.sheet-l{max-height:calc(78dvh - 130px)}
+.srow[hidden]{display:none}
+/* ---- profile menu: separate rows with space between ---- */
+.dark .menu{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 14px!important;margin:8px 0 0!important;display:grid;gap:10px}
+.dark .menu button{background:var(--w);border:1px solid rgba(14,107,51,.14);border-radius:16px;padding:12px 14px;box-shadow:var(--sh);gap:12px}
+.dark .menu button .i{width:36px;height:36px;box-sizing:border-box;padding:7px;border-radius:12px;background:rgba(14,107,51,.12);flex:none}
+.dark .menu button::after{content:"";width:8px;height:8px;border-inline-end:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);flex:none;margin-inline-start:auto}
+:root[dir="rtl"] .dark .menu button::after{transform:rotate(135deg)}
+.dark .menu .badge{margin-inline-start:auto}
+.dark .menu .post .i{background:#0E6B33}
+:root[data-theme="dark"] .dark .menu button{border-color:rgba(242,182,22,.22)}
+:root[data-theme="dark"] .dark .menu button .i{background:rgba(61,187,116,.16)}
+/* searchable sheets keep a fixed height so they never shrink while filtering */
+dialog.sheet.tall{height:78dvh}
+dialog.sheet.tall[open]{display:flex;flex-direction:column}
+dialog.sheet.tall .sheet-l{flex:1;min-height:0;max-height:none}
+/* ---- photo editor ---- */
+dialog.sheet.crop{text-align:center;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.crop-hint{margin:0 20px 12px;font-size:13px}
+.crop-stage{position:relative;overflow:hidden;margin:0 auto;border-radius:22px;background:#0b140f;touch-action:none;cursor:grab;border:2px solid #F2B616}
+.crop-stage::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(3,47,22,.62);border:3px solid #F2B616;pointer-events:none}
+.crop-zoom{display:flex;align-items:center;gap:12px;margin:16px 28px 8px;color:var(--mut);font-size:20px}
+.crop-zoom input{flex:1;accent-color:#0E6B33;height:28px}
+.crop-btns{display:flex;justify-content:center;margin:2px 20px 10px}
+.crop-btns .btn{width:auto;padding:9px 22px}
+.crop-act{margin:0 20px;gap:10px}
 </style>
 </head>
 <body>
@@ -756,6 +802,12 @@ const db=CFG.url&&CFG.anonKey?Cloud(CFG):Local;
 let D,lang=LS.get('kc-lang')||'en',cur='IQD',rate=1310,city=LS.get('kc-city')||'',R={v:'home',p:{}},stack=[],F={},draft=null,mapUI={type:'all',view:'map',jump:null,fit:false,me:null},mapObj=null,adminTab='overview',adType='all';
 const $=(s,e=document)=>e.querySelector(s),app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+T.req=['Please choose brand, model and year','تکایە مارکە، مۆدێل و ساڵ هەڵبژێرە','يرجى اختيار العلامة والطراز والسنة','Ji kerema xwe marke, model û sal hilbijêre'];
+T.brandFirst=['Choose the brand first','سەرەتا مارکە هەڵبژێرە','اختر العلامة أولاً','Pêşî marke hilbijêre'];
+T.typeSearch=['Type to search…','بنووسە بۆ گەڕان…','اكتب للبحث…','Binivîse û bigere…'];
+T.engine=['Engine','ئەنجن','المحرك','Motor'];T.origin=['Imported from','وڵاتی هاوردە','بلد الاستيراد','Welatê îthalê'];
+T.o_iq=['Iraq (agency)','عێراق (ئەجێنسی)','العراق (وكالة)','Iraq (ajans)'];T.o_usa=['USA','ئەمریکا','أمريكا','Amerîka'];T.o_ca=['Canada','کەنەدا','كندا','Kanada'];T.o_ae=['UAE (Gulf)','ئیمارات','الإمارات','Emarat'];T.o_sa=['Saudi Arabia','سعودیە','السعودية','Siûdî'];T.o_kw=['Kuwait','کوەیت','الكويت','Kuweyt'];T.o_qa=['Qatar','قەتەر','قطر','Qeter'];T.o_jo=['Jordan','ئوردن','الأردن','Urdun'];T.o_tr=['Turkey','تورکیا','تركيا','Tirkiye'];T.o_eu=['Europe','ئەوروپا','أوروبا','Ewrûpa'];T.o_de=['Germany','ئەڵمانیا','ألمانيا','Almanya'];T.o_kr=['Korea','کۆریا','كوريا','Koreya'];T.o_jp=['Japan','یابان','اليابان','Japon'];T.o_cn=['China','چین','الصين','Çîn'];T.o_ir=['Iran','ئێران','إيران','Îran'];
+T.cropTitle=['Adjust photo','ڕێکخستنی وێنە','تعديل الصورة','Wêneyê eyar bike'];T.cropHint=['Drag to move · pinch or slide to zoom','بکێشە بۆ جوڵاندن · گەورەکردن بە دوو پەنجە یان سلایدەر','اسحب للتحريك · اقرص أو مرّر للتكبير','Bikişîne · bi du tiliyan an slider mezin bike'];T.cropRotate=['Rotate','سوڕاندن','تدوير','Bizivirîne'];T.cropCancel=['Cancel','هەڵوەشاندنەوە','إلغاء','Betal bike'];T.cropUse=['Use photo','بەکارهێنانی وێنە','استخدام الصورة','Wêneyê bikar bîne'];
 const t=k=>T[k]?.[LANGS[lang][1]]||T[k]?.[0]||k;
 const cityName=n=>!CITY[n]?n:lang==='en'?n:CITY[n][{ckb:0,ar:1,kmr:2}[lang]];
 const me=()=>D.profiles.find(p=>p.id===db.me),user=id=>D.profiles.find(p=>p.id===id)||{id,name:'—'},byId=id=>D.listings.find(l=>l.id===id);
@@ -793,6 +845,224 @@ const head=(title,right='<span class="ib"></span>')=>`<header class="top"><butto
 const section=(title,body,more)=>`<div class="h"><h3>${title}</h3>${more?`<button data-a="cat" data-id="${more}">${t('seeAll')} ›</button>`:''}</div>${body}`;
 const citySel=(pill=false)=>pickCtl('city',t('location'),cityOpts(),city,{any:true,ch:'city',cls:pill?'pill':''});
 const CATS={car:['car','motorcycle','truck','commercialv'],property:['house','apartment','land','commercial','office'],job:['tech','health','sales','driving','education','hospitality','construction','other'],product:['electronics','phones','computers','furniture','clothing','appliances','accessories','sports','services','other']};
+const CARDB=Object.fromEntries(`Toyota:Camry,Corolla,Land Cruiser,Land Cruiser Prado,Hilux,Yaris,Avalon,Fortuner,RAV4,Highlander,Sequoia,Tundra,Tacoma,4Runner,Sienna,Innova,Hiace,Coaster,Crown,Corolla Cross,C-HR,Prius,FJ Cruiser,Rush,Avanza,Previa,Supra,Venza,Raize,Aygo,bZ4X,Cressida
+Hyundai:Elantra,Sonata,Tucson,Santa Fe,Accent,Azera,Grandeur,i10,i20,i30,Creta,Kona,Palisade,Veloster,Venue,Genesis,H1,Starex,Staria,Porter,Ioniq,Ioniq 5,Avante,Verna,Atos,Getz,Matrix,Veracruz,Terracan,ix35,Santa Cruz,Mighty,Excel
+Kia:Optima,K5,Cerato,Forte,K3,Rio,Picanto,Sportage,Sorento,Sonet,Seltos,Carnival,Telluride,Stinger,Soul,Niro,K8,K9,Cadenza,Carens,Mohave,Pegas,Sephia,Spectra,EV6,Ceed,Stonic,Bongo,Morning
+Nissan:Altima,Sunny,Sentra,Maxima,Patrol,Pathfinder,X-Trail,Rogue,Kicks,Qashqai,Juke,Navara,Armada,Murano,Tiida,Versa,Micra,Titan,Frontier,Urvan,Almera,Teana,Xterra,Skyline,370Z,GT-R,Z,Leaf,Ariya,Terra,Note
+Mercedes-Benz:C-Class,E-Class,S-Class,A-Class,B-Class,CLA,CLS,CLK,GLA,GLB,GLC,GLE,GLS,G-Class,ML,GL,GLK,SLK,SL,V-Class,Vito,Sprinter,AMG GT,Maybach S-Class,EQE,EQS,190E,Actros,Atego
+BMW:1 Series,2 Series,3 Series,4 Series,5 Series,6 Series,7 Series,8 Series,X1,X2,X3,X4,X5,X6,X7,XM,Z4,M2,M3,M4,M5,M8,i3,i4,i7,iX,iX3
+Chevrolet:Malibu,Cruze,Camaro,Tahoe,Suburban,Silverado,Traverse,Equinox,Captiva,Aveo,Optra,Spark,Impala,Trax,Blazer,Corvette,Lumina,Colorado,Trailblazer,Orlando,Sonic,Bolt,Cobalt,Express,Avalanche,Monte Carlo,Caprice,Epica,Lacetti,Nubira,Tracker
+Ford:Explorer,Expedition,Edge,Escape,Fusion,Mustang,F-150,F-250,F-350,Taurus,Focus,Fiesta,Ranger,Bronco,Transit,Territory,Everest,Flex,EcoSport,Crown Victoria,Five Hundred,Maverick,Mustang Mach-E,Figo
+Honda:Accord,Civic,CR-V,Pilot,Odyssey,City,HR-V,Fit,Jazz,Insight,Ridgeline,Passport,Element,S2000,Legend,Stream,Crosstour,Freed,Vezel,Brio,CBR,Gold Wing
+Mitsubishi:Pajero,Pajero Sport,Outlander,ASX,Lancer,L200,Eclipse Cross,Attrage,Mirage,Montero,Galant,Colt,Xpander,Triton,Grandis,Endeavor,Space Star
+Lexus:LX 570,LX 600,GX 460,GX 470,RX 350,RX 450h,RX 500h,ES 350,ES 300h,LS 460,LS 500,IS 250,IS 350,NX 200t,NX 350,UX 200,GS 350,RC 350,LC 500,CT 200h,LM,LFA
+Land Rover:Range Rover,Range Rover Sport,Range Rover Velar,Range Rover Evoque,Defender,Discovery,Discovery Sport,LR3,LR4,Freelander
+Jeep:Wrangler,Grand Cherokee,Cherokee,Compass,Renegade,Gladiator,Patriot,Liberty,Commander,Wagoneer,Grand Wagoneer,Avenger
+Dodge:Charger,Challenger,Durango,Journey,Caliber,Dart,Neon,Nitro,Viper,Grand Caravan,Avenger,Magnum,Stratus
+Ram:1500,2500,3500,TRX
+GMC:Sierra,Yukon,Yukon Denali,Terrain,Acadia,Canyon,Envoy,Savana,Jimmy,Hummer EV
+Cadillac:Escalade,CTS,CT4,CT5,XT4,XT5,XT6,ATS,SRX,STS,DTS,XTS,Lyriq,Deville,Seville
+Volkswagen:Passat,Golf,Jetta,Tiguan,Touareg,Polo,Beetle,Arteon,Atlas,T-Roc,Touran,Caddy,Transporter,Scirocco,CC,ID.4,Taos,Bora,Lavida,Sharan,Phaeton
+Audi:A3,A4,A5,A6,A7,A8,Q2,Q3,Q5,Q7,Q8,TT,R8,e-tron,RS6,RS7,S3,S4,S5,S6,S8
+Mazda:Mazda3,Mazda6,Mazda2,CX-3,CX-30,CX-5,CX-9,CX-7,CX-50,CX-60,MX-5,BT-50,Tribute,RX-8,323,626
+Suzuki:Swift,Vitara,Grand Vitara,Jimny,Dzire,Baleno,Ertiga,Alto,Celerio,Ciaz,S-Cross,Ignis,SX4,Carry
+Peugeot:206,207,208,301,307,308,405,406,407,508,2008,3008,5008,504,Partner,Expert,Rifter,Pars
+Renault:Symbol,Duster,Megane,Clio,Logan,Sandero,Captur,Kadjar,Koleos,Fluence,Talisman,Kwid,Laguna,Safrane,Trafic,Master,Arkana,Taliant
+Infiniti:Q50,Q60,Q70,QX50,QX55,QX60,QX70,QX80,G37,FX35,M35,EX35,JX35,QX56
+Chrysler:300,300C,Pacifica,Voyager,Sebring,PT Cruiser,Town & Country,Aspen,Crossfire
+Porsche:Cayenne,Macan,Panamera,911,Taycan,Boxster,Cayman,718
+Volvo:XC90,XC60,XC40,S90,S60,S80,V60,V90,C30,XC70,FH,FM
+Skoda:Octavia,Superb,Fabia,Kodiaq,Karoq,Kamiq,Rapid,Yeti,Scala
+Opel:Astra,Corsa,Insignia,Vectra,Mokka,Zafira,Omega,Meriva,Antara,Crossland,Grandland
+Fiat:500,Punto,Tipo,Doblo,Panda,Linea,Albea,Ducato,Uno,Bravo
+Subaru:Forester,Outback,Impreza,Legacy,XV,Crosstrek,WRX,BRZ,Ascent,Tribeca
+Isuzu:D-Max,MU-X,NPR,NQR,FVR,Trooper,Rodeo
+Genesis:G70,G80,G90,GV60,GV70,GV80
+Tesla:Model 3,Model S,Model X,Model Y,Cybertruck
+Lincoln:Navigator,Aviator,MKZ,MKX,Continental,Town Car,Nautilus,Corsair,MKC,MKS
+Buick:Enclave,Encore,Envision,LaCrosse,Regal,Lucerne,Verano
+Mini:Cooper,Countryman,Clubman,Paceman
+Jaguar:XF,XJ,XE,F-Pace,E-Pace,F-Type,S-Type,X-Type,I-Pace
+Citroën:C3,C4,C5,C-Elysée,Berlingo,Jumpy,C3 Aircross,C5 Aircross,Saxo,Xsara
+Seat:Leon,Ibiza,Ateca,Arona,Tarraco,Altea,Toledo
+MG:MG3,MG5,MG6,MG ZS,MG HS,RX5,RX8,GT,One,Marvel R
+Chery:Tiggo 2,Tiggo 3,Tiggo 4,Tiggo 7,Tiggo 8,Arrizo 5,Arrizo 6,QQ,Eastar,Omoda 5
+Geely:Emgrand,Emgrand X7,Coolray,Azkarra,Okavango,Tugella,Monjaro,GC6,Atlas,Starray
+BYD:F3,Qin,Han,Tang,Song Plus,Yuan Plus,Seal,Dolphin,Atto 3,Seagull,Sealion 6
+Changan:CS35,CS55,CS75,CS85,CS95,Eado,Alsvin,Hunter,UNI-T,UNI-K,UNI-V,Raeton
+Haval:H6,H9,H2,H5,Jolion,Dargo,F7
+Great Wall:Wingle 5,Wingle 7,Poer,Voleex C30,Hover H3,Hover H5
+Tank:Tank 300,Tank 500,Tank 700
+JAC:S2,S3,S4,S7,J7,T6,T8,Refine,JS4,JS6
+Dongfeng:Rich 6,AX7,S30,Forthing T5,Fengon 580,Fengon 500,Glory 580
+GAC:GS3,GS4,GS8,GA4,GA6,Emkoo,Empow
+Hongqi:H5,H9,HS5,HS7,E-HS9
+Jetour:X70,X90,X95,Dashing,T2
+Exeed:TXL,VX,LX
+Maxus:T60,D90,G10,V80
+Foton:Tunland,Aumark,View
+FAW:Besturn B50,Besturn B70,X80,T77
+BAIC:X55,X35,X7,BJ40,U5
+Lifan:X60,520,620,650,Solano
+SsangYong:Rexton,Korando,Tivoli,Actyon,Musso,Kyron,Torres,Rodius
+Daewoo:Lanos,Nexia,Matiz,Leganza,Espero,Lacetti,Tico
+Saipa:Tiba,Saina,Pride,Quik,Shahin
+Iran Khodro:Samand,Dena,Soren,Runna,Paykan,Tara
+Mercury:Grand Marquis,Mountaineer,Milan,Sable,Mariner
+Pontiac:Grand Prix,G6,Firebird,Vibe,Solstice,Grand Am
+Hummer:H1,H2,H3
+Maserati:Ghibli,Levante,Quattroporte,GranTurismo,MC20,Grecale
+Bentley:Bentayga,Continental GT,Flying Spur,Mulsanne
+Rolls-Royce:Ghost,Phantom,Cullinan,Wraith,Dawn,Spectre
+Ferrari:488,F8,Roma,SF90,812,Portofino,California,458,Purosangue
+Lamborghini:Urus,Huracán,Aventador,Gallardo,Revuelto
+Aston Martin:DB11,DBX,Vantage,DBS
+Scania:R-Series,G-Series,P-Series
+MAN:TGA,TGS,TGX
+Iveco:Daily,Stralis,Eurocargo
+Hino:300,500,700
+Sinotruk Howo:A7,T7H,371,375
+Shacman:F3000,X3000
+Mack:Granite,Anthem
+Kenworth:T800,T680,W900
+Freightliner:Cascadia,Columbia
+Yamaha:R1,R6,MT-07,MT-09,NMAX,XMAX,Tenere
+Kawasaki:Ninja,Z900,Z1000,Versys
+Harley-Davidson:Sportster,Softail,Fat Boy,Street Glide
+Ducati:Monster,Panigale,Multistrada
+KTM:Duke,RC,Adventure
+Triumph:Street Triple,Tiger,Bonneville
+Vespa:Primavera,GTS
+Royal Enfield:Classic 350,Bullet,Himalayan
+Bajaj:Pulsar,Boxer,Dominar
+TVS:Apache,Jupiter`.split("\n").map(l=>{const i=l.indexOf(":");return[l.slice(0,i),l.slice(i+1).split(",")]})),BRAND_OPTS=[...Object.keys(CARDB).map(b=>[b,b]),["Other",t("other")]],TOP_BRANDS=["Toyota","Hyundai","Kia","Nissan","Mercedes-Benz","BMW","Chevrolet","Ford","Honda","Mitsubishi","Lexus","Land Rover","Jeep","Dodge"],
+  YEARS=Array.from({length:new Date().getFullYear()+2-1970},(_,i)=>{const y=String(new Date().getFullYear()+1-i);return[y,y]}),
+  modelOpts=(b,any)=>(any?[["",t("all")]]:[]).concat((CARDB[b]||[]).map(m=>[m,m]),b?[["Other",t("other")]]:[]),
+  brandTabs=f=>`<div class="chips btabs"><button class="chip ${f.brand?"":"on"}" data-a="bpill" data-id="">${t("all")}</button>${TOP_BRANDS.map(b=>`<button class="chip ${f.brand===b?"on":""}" data-a="bpill" data-id="${esc(b)}">${esc(b)}</button>`).join("")}</div>`;
+const ENG={"s": "1.0L 3-cyl,1.2L 4-cyl,1.4L 4-cyl,1.5L 4-cyl,1.6L 4-cyl,1.8L 4-cyl,2.0L 4-cyl,1.5L Turbo,1.6L Turbo,2.0L Turbo,1.5L Hybrid", "m": "1.6L 4-cyl,1.8L 4-cyl,2.0L 4-cyl,2.4L 4-cyl,2.5L 4-cyl,1.6L Turbo,2.0L Turbo,2.5L Hybrid,3.0L V6,3.5L V6", "l": "2.0L Turbo,3.0L V6,3.0L Turbo,3.5L V6,4.0L V8,4.4L V8,5.0L V8,5.5L V8,6.0L V12,3.0L Diesel,Plug-in Hybrid", "t": "2.8L Diesel,3.0L Diesel,3.5L V6,5.0L V8,5.7L V8,6.2L V8,6.4L V8 Hemi", "d": "2.4L Diesel,2.5L Diesel,3.0L Diesel,3.5L V6,4.0L Diesel", "e": "Electric (single motor),Electric (dual motor),Plug-in Hybrid,1.5L Hybrid,2.0L Hybrid", "b": "Diesel 7L,Diesel 9L,Diesel 11L,Diesel 13L,V8 Diesel,Euro 3,Euro 5", "o": "50cc,110cc,125cc,150cc,250cc,300cc,400cc,600cc,750cc,1000cc,1200cc+,Electric"},BCLS=Object.fromEntries(Object.entries({"s": "Suzuki,Daewoo,Fiat,Lifan,Saipa,Iran Khodro,Renault,Citroën,Seat,Peugeot,Opel,Skoda,Chery,Geely,JAC,Changan,BAIC,FAW,Mini,MG,Kia,Hyundai", "m": "Toyota,Nissan,Honda,Mitsubishi,Mazda,Ford,Chevrolet,Volkswagen,Subaru,Chrysler,Buick,Pontiac,Mercury,Volvo,Haval,Great Wall,SsangYong,GAC,Dongfeng,Genesis,Lincoln", "l": "Mercedes-Benz,BMW,Audi,Lexus,Infiniti,Cadillac,Land Rover,Jeep,Porsche,Jaguar,Hongqi,Tank,Exeed,Jetour,GMC,Dodge,Maserati,Bentley,Rolls-Royce,Ferrari,Lamborghini,Aston Martin,Hummer", "t": "Ram", "d": "Isuzu,Foton,Maxus", "e": "Tesla,BYD", "b": "Scania,MAN,Iveco,Hino,Sinotruk Howo,Shacman,Mack,Kenworth,Freightliner", "o": "Yamaha,Kawasaki,Harley-Davidson,Ducati,KTM,Triumph,Vespa,Royal Enfield,Bajaj,TVS"}).flatMap(([k,v])=>v.split(",").map(b=>[b,k]))),
+  MENG=Object.fromEntries(`Toyota|Land Cruiser=4.0L V6,4.5L V8 Diesel,4.6L V8,5.7L V8,3.3L V6 Twin-Turbo Diesel
+Toyota|Land Cruiser Prado=2.7L 4-cyl,4.0L V6,2.8L Diesel,3.0L Diesel
+Toyota|Hilux=2.4L Diesel,2.7L 4-cyl,2.8L Diesel,4.0L V6,2.5L Diesel
+Toyota|Camry=2.0L 4-cyl,2.4L 4-cyl,2.5L 4-cyl,2.5L Hybrid,3.5L V6
+Toyota|Corolla=1.3L 4-cyl,1.6L 4-cyl,1.8L 4-cyl,2.0L 4-cyl,1.8L Hybrid
+Toyota|Yaris=1.3L 4-cyl,1.5L 4-cyl,1.6L 4-cyl
+Toyota|Avalon=2.5L 4-cyl,3.5L V6,2.5L Hybrid
+Toyota|Fortuner=2.7L 4-cyl,4.0L V6,2.4L Diesel,2.8L Diesel
+Toyota|RAV4=2.0L 4-cyl,2.4L 4-cyl,2.5L 4-cyl,2.5L Hybrid,3.5L V6
+Toyota|Highlander=2.4L Turbo,2.7L 4-cyl,3.5L V6,2.5L Hybrid
+Toyota|Sequoia=4.6L V8,5.7L V8,3.4L V6 Twin-Turbo
+Toyota|Tundra=4.6L V8,5.7L V8,3.4L V6 Twin-Turbo
+Toyota|Prius=1.8L Hybrid,1.5L Hybrid
+Toyota|Hiace=2.7L 4-cyl,2.5L Diesel,3.0L Diesel
+Toyota|Coaster=4.0L Diesel,4.2L Diesel,2.7L 4-cyl
+Hyundai|Elantra=1.6L 4-cyl,2.0L 4-cyl,1.6L Turbo,1.5L 4-cyl
+Hyundai|Sonata=2.0L 4-cyl,2.4L 4-cyl,2.5L 4-cyl,1.6L Turbo,2.0L Hybrid,3.3L V6
+Hyundai|Tucson=2.0L 4-cyl,2.4L 4-cyl,2.5L 4-cyl,1.6L Turbo,2.0L Diesel
+Hyundai|Santa Fe=2.4L 4-cyl,2.5L 4-cyl,3.3L V6,3.5L V6,2.2L Diesel,2.0L Turbo
+Hyundai|Accent=1.4L 4-cyl,1.6L 4-cyl
+Hyundai|Azera=3.0L V6,3.3L V6,3.8L V6
+Hyundai|Grandeur=3.0L V6,3.3L V6,2.4L 4-cyl
+Hyundai|Palisade=3.8L V6,2.2L Diesel
+Hyundai|Genesis=3.8L V6,5.0L V8,2.0L Turbo
+Hyundai|Creta=1.5L 4-cyl,1.6L 4-cyl,1.4L Turbo
+Kia|Optima=2.0L 4-cyl,2.4L 4-cyl,2.5L 4-cyl,1.6L Turbo,2.0L Turbo,2.0L Hybrid
+Kia|K5=2.0L 4-cyl,2.5L 4-cyl,1.6L Turbo,2.0L Turbo,2.0L Hybrid
+Kia|Cerato=1.6L 4-cyl,2.0L 4-cyl
+Kia|Sportage=2.0L 4-cyl,2.4L 4-cyl,1.6L Turbo,2.0L Diesel
+Kia|Sorento=2.4L 4-cyl,3.3L V6,3.5L V6,2.2L Diesel,2.5L Turbo
+Kia|Rio=1.4L 4-cyl,1.6L 4-cyl
+Kia|Picanto=1.0L 3-cyl,1.2L 4-cyl
+Kia|Carnival=3.3L V6,3.5L V6,2.2L Diesel
+Kia|Telluride=3.8L V6
+Kia|Stinger=2.0L Turbo,3.3L Twin-Turbo V6
+Nissan|Patrol=4.0L V6,5.6L V8,4.8L 6-cyl,3.8L V6 Twin-Turbo
+Nissan|Altima=2.5L 4-cyl,3.5L V6,2.0L Turbo
+Nissan|Sunny=1.5L 4-cyl,1.6L 4-cyl
+Nissan|Maxima=3.5L V6,3.0L V6
+Nissan|X-Trail=2.0L 4-cyl,2.5L 4-cyl,1.6L Turbo
+Nissan|Pathfinder=3.5L V6,2.5L 4-cyl
+Nissan|Armada=5.6L V8,4.0L V6
+Nissan|Navara=2.5L Diesel,2.5L 4-cyl,4.0L V6
+Nissan|Rogue=2.5L 4-cyl,2.0L Turbo
+Mercedes-Benz|C-Class=1.6L Turbo,2.0L Turbo,1.8L Turbo,2.5L V6,3.0L V6,3.5L V6,6.3L V8 AMG,4.0L V8 AMG
+Mercedes-Benz|E-Class=2.0L Turbo,3.0L V6,3.5L V6,4.7L V8,5.5L V8,4.0L V8 AMG,2.0L Diesel
+Mercedes-Benz|S-Class=3.0L V6,4.0L V8,5.5L V8,6.0L V12,5.0L V8
+Mercedes-Benz|G-Class=4.0L V8,5.5L V8,6.0L V12,3.0L Diesel,5.0L V8
+Mercedes-Benz|GLE=2.0L Turbo,3.0L V6,3.5L V6,4.0L V8,5.5L V8
+Mercedes-Benz|GLS=3.0L V6,4.0L V8,5.5L V8,4.7L V8
+BMW|5 Series=2.0L Turbo,3.0L Turbo,3.0L Diesel,4.4L V8,2.5L 6-cyl,3.0L 6-cyl
+BMW|7 Series=3.0L Turbo,4.4L V8,6.0L V12,4.0L V8
+BMW|3 Series=1.5L Turbo,2.0L Turbo,3.0L 6-cyl,2.5L 6-cyl
+BMW|X5=3.0L Turbo,3.0L Diesel,4.4L V8,4.8L V8,3.0L Hybrid
+BMW|X6=3.0L Turbo,3.0L Diesel,4.4L V8,4.8L V8
+Chevrolet|Tahoe=5.3L V8,6.2L V8,5.7L V8,3.0L Diesel
+Chevrolet|Suburban=5.3L V8,6.2L V8,5.7L V8,3.0L Diesel
+Chevrolet|Silverado=4.3L V6,5.3L V8,6.2L V8,3.0L Diesel
+Chevrolet|Malibu=1.5L Turbo,2.0L Turbo,2.4L 4-cyl,2.5L 4-cyl,3.6L V6,1.8L Hybrid
+Chevrolet|Cruze=1.4L Turbo,1.6L 4-cyl,1.8L 4-cyl,1.5L 4-cyl
+Chevrolet|Camaro=2.0L Turbo,3.6L V6,6.2L V8,5.7L V8
+Chevrolet|Captiva=2.4L 4-cyl,3.0L V6,2.2L Diesel
+Chevrolet|Aveo=1.4L 4-cyl,1.6L 4-cyl
+Ford|Explorer=2.3L Turbo,3.5L V6,3.0L Twin-Turbo,4.0L V6,3.7L V6,2.0L Turbo
+Ford|Expedition=3.5L Twin-Turbo,5.4L V8,5.0L V8
+Ford|Mustang=2.3L Turbo,3.7L V6,5.0L V8,5.2L V8,4.0L V6
+Ford|F-150=2.7L Turbo,3.5L Twin-Turbo,5.0L V8,3.3L V6
+Ford|Edge=2.0L Turbo,3.5L V6,2.7L Turbo
+Ford|Escape=1.5L Turbo,2.0L Turbo,2.5L 4-cyl,2.5L Hybrid,3.0L V6
+Ford|Fusion=2.0L Turbo,2.5L 4-cyl,1.5L Turbo,2.0L Hybrid
+Ford|Taurus=3.5L V6,2.0L Turbo,3.5L Twin-Turbo
+Ford|Ranger=2.2L Diesel,3.2L Diesel,2.0L Diesel,2.3L Turbo
+Honda|Accord=1.5L Turbo,2.0L Turbo,2.4L 4-cyl,2.0L Hybrid,3.5L V6,3.0L V6
+Honda|Civic=1.5L Turbo,1.8L 4-cyl,2.0L 4-cyl,1.6L 4-cyl,1.4L 4-cyl
+Honda|CR-V=1.5L Turbo,2.4L 4-cyl,2.0L 4-cyl,2.0L Hybrid
+Honda|Pilot=3.5L V6,3.5L V6
+Honda|City=1.3L 4-cyl,1.5L 4-cyl,1.8L 4-cyl
+Mitsubishi|Pajero=3.0L V6,3.5L V6,3.8L V6,3.2L Diesel
+Mitsubishi|Outlander=2.4L 4-cyl,3.0L V6,2.0L 4-cyl
+Mitsubishi|ASX=2.0L 4-cyl,1.6L 4-cyl
+Mitsubishi|Lancer=1.6L 4-cyl,2.0L 4-cyl
+Mitsubishi|L200=2.4L Diesel,2.5L Diesel
+Lexus|LX 570=5.7L V8
+Lexus|LX 600=3.5L Twin-Turbo V6,3.5L Hybrid
+Lexus|GX 460=4.6L V8
+Lexus|GX 470=4.7L V8
+Lexus|RX 350=3.5L V6,3.3L V6
+Lexus|RX 450h=3.5L Hybrid
+Lexus|ES 350=3.5L V6
+Lexus|ES 300h=2.5L Hybrid
+Lexus|LS 460=4.6L V8
+Lexus|LS 500=3.5L Twin-Turbo V6,3.5L Hybrid
+Lexus|IS 250=2.5L V6
+Lexus|IS 350=3.5L V6
+Lexus|NX 200t=2.0L Turbo
+Lexus|NX 350=2.4L Turbo,2.5L Hybrid
+Land Rover|Range Rover=3.0L V6 Supercharged,3.0L Diesel,4.4L V8 Diesel,4.4L V8,5.0L V8 Supercharged,5.0L V8,4.2L V8
+Land Rover|Range Rover Sport=3.0L V6 Supercharged,5.0L V8,5.0L V8 SVR,3.0L Diesel,2.0L Turbo,4.4L V8
+Land Rover|Range Rover Evoque=2.0L Turbo,2.0L Diesel
+Land Rover|Discovery=3.0L V6,2.0L Diesel,5.0L V8
+Land Rover|Defender=2.0L Turbo,3.0L Turbo,5.0L V8,3.0L Diesel
+Jeep|Wrangler=3.6L V6,2.0L Turbo,3.8L V6,2.8L Diesel,6.4L V8
+Jeep|Grand Cherokee=3.6L V6,5.7L V8,6.4L V8 SRT,6.2L Supercharged V8,3.0L Diesel,2.0L Turbo Hybrid
+Jeep|Cherokee=2.4L 4-cyl,3.2L V6,2.0L Turbo
+Jeep|Compass=2.0L 4-cyl,2.4L 4-cyl,1.4L Turbo
+Dodge|Charger=3.6L V6,5.7L V8 Hemi,6.4L V8,6.2L Supercharged V8,3.5L V6
+Dodge|Challenger=3.6L V6,5.7L V8 Hemi,6.4L V8,6.2L Supercharged V8,3.5L V6
+Dodge|Durango=3.6L V6,5.7L V8,6.4L V8
+GMC|Yukon=5.3L V8,6.2L V8,5.7L V8
+GMC|Sierra=5.3L V8,6.2L V8,4.3L V6
+GMC|Terrain=1.5L Turbo,2.4L 4-cyl,3.6L V6,2.0L Turbo
+Cadillac|Escalade=6.2L V8,5.3L V8,6.0L V8,3.0L Diesel
+Mazda|Mazda3=1.5L 4-cyl,2.0L 4-cyl,2.5L 4-cyl,2.5L Turbo
+Mazda|CX-5=2.0L 4-cyl,2.5L 4-cyl,2.5L Turbo,2.2L Diesel
+Mazda|CX-9=2.5L Turbo,3.7L V6
+Volkswagen|Golf=1.4L Turbo,1.6L 4-cyl,2.0L Turbo,1.2L Turbo
+Volkswagen|Tiguan=2.0L Turbo,1.4L Turbo
+Volkswagen|Passat=1.8L Turbo,2.0L Turbo,2.5L 5-cyl,3.6L V6,1.4L Turbo
+Volkswagen|Touareg=3.0L V6,3.6L V6,4.2L V8,3.0L Diesel
+Suzuki|Jimny=1.3L 4-cyl,1.5L 4-cyl
+Isuzu|D-Max=2.5L Diesel,3.0L Diesel,1.9L Diesel`.split("\n").map(l=>l.split("="))),
+  engOpts=(b,m,any)=>(any?[["",t("all")]]:[]).concat((MENG[b+"|"+m]||ENG[BCLS[b]]||ENG.m).split(",").map(x=>[x,x]),b?[["Other",t("other")]]:[]),
+  ORIG=["o_iq","o_usa","o_ca","o_ae","o_sa","o_kw","o_qa","o_jo","o_tr","o_eu","o_de","o_kr","o_jp","o_cn","o_ir","other"],origOpts=()=>ORIG.map(k=>[k,t(k)]);
 const TYPEKEY={car:'cars',property:'property',job:'jobs',product:'market'};
 const JT=['fulltime','parttime','remote','temporary','internship'];
 
@@ -818,7 +1088,7 @@ function matches(l,f){
   if(f.q){const hay=[l.title,l.description,l.city,cityName(l.city),l.neighborhood,t(l.category),...Object.values(l.attrs)].join(' ').toLowerCase();if(!f.q.toLowerCase().split(/\s+/).every(w=>hay.includes(w)))return false}
   if(f.city&&l.city!==f.city)return false;
   for(const k of ['category'])if(f[k]&&l[k]!==f[k])return false;
-  for(const k of ['transmission','fuel','condition','deal','jtype'])if(f[k]&&l.attrs[k]!==f[k])return false;
+  for(const k of ['transmission','fuel','condition','deal','jtype','engine','origin'])if(f[k]&&l.attrs[k]!==f[k])return false;
   for(const k of ['brand','model'])if(f[k]&&!String(l.attrs[k]||'').toLowerCase().includes(f[k].toLowerCase()))return false;
   if(f.hood&&!l.neighborhood.toLowerCase().includes(f.hood.toLowerCase()))return false;
   if(f.furnished&&String(!!l.attrs.furnished)!==f.furnished)return false;
@@ -835,7 +1105,7 @@ V.cat=({type})=>{const f=filt(type),key=type==='job'?'jtype':'category';
   const n=Object.entries(f).filter(([k,v])=>v&&!['q','sort',key].includes(k)).length;
   return `${head(type==='all'?t('explore'):t(TYPEKEY[type]),`<span class="hbtns"><button class="ib box" data-a="mapOpenType" data-id="${type}" aria-label="${t('openMap')}">${ic('map')}</button><button class="ib box" data-a="filters" data-id="${type}" aria-label="${t('filters')}">${ic('filter')}${badge(n)}</button></span>`)}
   <div class="pad" style="padding-top:8px"><label class="search">${ic('search')}<input type="search" data-in="q" data-type="${type}" value="${esc(f.q)}" placeholder="${t('searchPh')}" aria-label="search"></label></div>
-  ${pills.length?`<div class="chips" style="padding-top:12px"><button class="chip ${f[key]?'':'on'}" data-a="pill" data-id="">${t('all')}</button>${pills.map(c=>`<button class="chip ${f[key]===c?'on':''}" data-a="pill" data-id="${c}">${t(c)}</button>`).join('')}</div>`:'<div style="height:14px"></div>'}
+  ${pills.length?`<div class="chips" style="padding-top:12px"><button class="chip ${f[key]?'':'on'}" data-a="pill" data-id="">${t('all')}</button>${pills.map(c=>`<button class="chip ${f[key]===c?'on':''}" data-a="pill" data-id="${c}">${t(c)}</button>`).join('')}</div>`:'<div style="height:14px"></div>'}${type==='car'?brandTabs(f):''}
   <div id="res">${resultHTML(type)}</div>`};
 
 const opt=(v,sel,label=t(v))=>`<option value="${esc(v)}" ${String(v)===String(sel??'')?'selected':''}>${label}</option>`;
@@ -844,7 +1114,7 @@ const finp=(name,label,val,type='text',extra='')=>{const num=type==='number';ret
 const pair=(a,b,label,f)=>`<div class="two">${finp(a,`${label} · ${t('min')}`,f[a],'number')}${finp(b,`${label} · ${t('max')}`,f[b],'number')}</div>`;
 const cityOpts=()=>Object.keys(CITY).map(c=>[c,cityName(c)]);
 function filterForm(type){const f=filt(type);let h=fsel('city',t('location'),cityOpts(),f.city)+pair('pmin','pmax',`${t(type==='job'?'salary':'price')} (${cur})`,f);
-  if(type==='car')h+=fsel('category',t('category'),CATS.car,f.category)+`<div class="two">${finp('brand',t('brand'),f.brand)}${finp('model',t('model'),f.model)}</div>`+pair('ymin','ymax',t('year'),f)+pair('kmin','kmax',t('mileage'),f)+fsel('transmission',t('transmission'),['automatic','manual'],f.transmission)+fsel('fuel',t('fuel'),['petrol','diesel','hybrid','electric'],f.fuel)+fsel('condition',t('condition'),['new','used'],f.condition);
+  if(type==='car')h+=fsel('category',t('category'),CATS.car,f.category)+pickCtl('brand',t('brand'),BRAND_OPTS,f.brand,{ch:'carBrand'})+pickCtl('model',t('model'),modelOpts(f.brand,false),f.model,{ch:'carModel'})+pickCtl('engine',t('engine'),engOpts(f.brand,f.model,false),f.engine)+`<div class="two">${pickCtl('ymin',t('year')+' · '+t('min'),YEARS,f.ymin)}${pickCtl('ymax',t('year')+' · '+t('max'),YEARS,f.ymax)}</div>`+pair('kmin','kmax',t('mileage'),f)+fsel('transmission',t('transmission'),['automatic','manual'],f.transmission)+fsel('fuel',t('fuel'),['petrol','diesel','hybrid','electric'],f.fuel)+pickCtl('origin',t('origin'),origOpts(),f.origin)+fsel('condition',t('condition'),['new','used'],f.condition);
   if(type==='property')h+=fsel('deal',t('deal'),['sale','rent'],f.deal)+fsel('category',t('ptype'),CATS.property,f.category)+`<div class="two">${fsel('beds',t('beds'),[1,2,3,4,5].map(n=>[n,n+'+']),f.beds)}${fsel('baths',t('baths'),[1,2,3,4].map(n=>[n,n+'+']),f.baths)}</div>`+pair('amin','amax',t('area'),f)+fsel('furnished',t('furnishing'),[['true',t('furnished')],['false',t('unfurnished')]],f.furnished)+finp('hood',t('hood'),f.hood);
   if(type==='job')h+=fsel('category',t('category'),CATS.job,f.category)+fsel('jtype',t('jtype'),JT,f.jtype);
   if(type==='product')h+=fsel('category',t('category'),CATS.product,f.category)+fsel('condition',t('condition'),['new','used'],f.condition);
@@ -879,7 +1149,7 @@ function mountMap(){const el=$('#map');if(!el)return null;
 
 /* listing detail */
 V.listing=({id})=>{const l=byId(id);if(!l)return head('')+empty();const o=user(l.owner),a=l.attrs,mine=l.owner===db.me,pics=imgs(l);
-  const S={car:[['brand'],['model'],['year'],['mileage',v=>(+v).toLocaleString('en-US')+' km'],['transmission',t],['fuel',t],['condition',t]],property:[['beds'],['baths'],['area',v=>v+' m²'],['furnished',v=>t(v?'furnished':'unfurnished'),'furnishing']],job:[['company'],['jtype',t]],product:[['condition',t]]}[l.type];
+  const S={car:[['brand'],['model'],['year'],['engine'],['origin',t],['mileage',v=>(+v).toLocaleString('en-US')+' km'],['transmission',t],['fuel',t],['condition',t]],property:[['beds'],['baths'],['area',v=>v+' m²'],['furnished',v=>t(v?'furnished':'unfurnished'),'furnishing']],job:[['company'],['jtype',t]],product:[['condition',t]]}[l.type];
   const spec=(label,v)=>`<div class="spec">${label}<b>${v}</b></div>`;
   const specs=spec(t(l.type==='property'?'ptype':'category'),t(l.category))+S.filter(([k])=>a[k]!==undefined&&a[k]!=='').map(([k,fn,lab])=>spec(t(lab||k),fn?fn(a[k]):esc(a[k]))).join('')+spec(t('location'),cityName(l.city));
   const sim=active().filter(x=>x.id!==l.id&&x.type===l.type).sort((x,y)=>(y.category===l.category)-(x.category===l.category)||(y.city===l.city)-(x.city===l.city)).slice(0,6);
@@ -902,7 +1172,7 @@ const PK={car:'pSellCar',property:'pProp',job:'pJob',product:'pProd'};
 V.post=()=>`<header class="top">${logo()}</header><div class="form"><h2>${t('postListing')}</h2>${Object.entries(PK).map(([k,v])=>`<button class="tile" data-a="newAd" data-id="${k}"><span>${ic(k)}</span><div><b>${t(v)}</b><small>${t(TYPEKEY[k])}</small></div></button>`).join('')}</div>`;
 const thumbs=()=>draft.images.map((u,i)=>`<div style="background-image:url('${esc(PHOTOS[u]||u)}')"><button type="button" data-a="rmImg" data-id="${i}" aria-label="remove">×</button></div>`).join('');
 V.form=()=>{const d=draft,a=d.attrs,type=d.type;let x='';
-  if(type==='car')x=`<div class="two">${finp('brand',t('brand'),a.brand,'text','required')}${finp('model',t('model'),a.model,'text','required')}</div><div class="two">${finp('year',t('year'),a.year,'number','required')}${finp('mileage',t('mileage'),a.mileage,'number','required')}</div><div class="two">${fsel('transmission',t('transmission'),['automatic','manual'],a.transmission,false)}${fsel('fuel',t('fuel'),['petrol','diesel','hybrid','electric'],a.fuel,false)}</div>${fsel('condition',t('condition'),['used','new'],a.condition,false)}`;
+  if(type==='car')x=`${pickCtl('brand',t('brand'),BRAND_OPTS,a.brand,{any:false,ph:t('brand'),ch:'carBrand'})}${pickCtl('model',t('model'),modelOpts(a.brand,false),a.model,{any:false,ph:t('model'),ch:'carModel'})}${pickCtl('engine',t('engine'),engOpts(a.brand,a.model,false),a.engine,{any:false,ph:t('engine')})}<div class="two">${pickCtl('year',t('year'),YEARS,a.year,{any:false,ph:t('year')})}${finp('mileage',t('mileage'),a.mileage,'number','required')}</div><div class="two">${fsel('transmission',t('transmission'),['automatic','manual'],a.transmission,false)}${fsel('fuel',t('fuel'),['petrol','diesel','hybrid','electric'],a.fuel,false)}</div>${fsel('condition',t('condition'),['used','new'],a.condition,false)}${pickCtl('origin',t('origin'),origOpts(),a.origin,{any:false,ph:t('origin')})}`;
   if(type==='property')x=`${fsel('deal',t('deal'),['sale','rent'],a.deal,false)}<div class="two">${finp('beds',t('beds'),a.beds,'number')}${finp('baths',t('baths'),a.baths,'number')}</div><div class="two">${finp('area',t('area'),a.area,'number','required')}${fsel('furnished',t('furnishing'),[['false',t('unfurnished')],['true',t('furnished')]],String(!!a.furnished),false)}</div>`;
   if(type==='job')x=`<div class="two">${finp('company',t('company'),a.company??me()?.company,'text','required')}${fsel('jtype',t('jtype'),JT,a.jtype,false)}</div>`;
   if(type==='product')x=fsel('condition',t('condition'),['used','new'],a.condition,false);
@@ -976,7 +1246,41 @@ function back(){if(history.state&&stack.length)history.back();else pop()}
 addEventListener('popstate',()=>{$('dialog')?.remove();pop()});
 function toast(msg){$('.toast')?.remove();const d=document.createElement('div');d.className='toast';d.role='status';d.textContent=msg;($('dialog')||document.body).append(d);setTimeout(()=>d.remove(),3000)}
 const fail=e=>{console.error(e);toast(T[e.message]?t(e.message):e.message||t('error'))};
-function modal(html){$('dialog')?.remove();const d=document.createElement('dialog');d.innerHTML=html;document.body.append(d);d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>d.remove());d.showModal();return d}
+/* profile photo editor: drag, pinch/slider zoom, rotate, circular crop -> 512px JPEG */
+function cropImage(file){return new Promise(done=>{
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onerror=()=>{URL.revokeObjectURL(url);done(file)};
+  img.onload=()=>{URL.revokeObjectURL(url);
+    const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+    const k=Math.min(1,1600/Math.max(img.width,img.height));let base=mk(Math.round(img.width*k),Math.round(img.height*k));base.getContext('2d').drawImage(img,0,0,base.width,base.height);
+    const S=Math.min(300,innerWidth-56);let x=0,y=0,sc=1,min=1;
+    const d=document.createElement('dialog');d.className='sheet crop';
+    d.innerHTML=`<div class="sheet-h"><b>${t('cropTitle')}</b></div><p class="meta crop-hint">${t('cropHint')}</p><div class="crop-stage" style="width:${S}px;height:${S}px"></div><div class="crop-zoom"><span>−</span><input type="range" min="0" max="100" value="0" aria-label="zoom"><span>+</span></div><div class="crop-btns"><button type="button" class="btn gh" data-r>${t('cropRotate')}</button></div><div class="two crop-act"><button type="button" class="btn gh" data-x>${t('cropCancel')}</button><button type="button" class="btn" data-ok>${t('cropUse')}</button></div>`;
+    document.body.append(d);const st=d.querySelector('.crop-stage'),rg=d.querySelector('input');
+    const clamp=()=>{const mx=Math.max(0,(base.width*sc-S)/2),my=Math.max(0,(base.height*sc-S)/2);x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y))};
+    const draw=()=>{clamp();base.style.cssText=`position:absolute;left:50%;top:50%;width:${base.width}px;height:${base.height}px;max-width:none;transform:translate(-50%,-50%) translate(${x}px,${y}px) scale(${sc});transform-origin:center;pointer-events:none;user-select:none`;rg.value=Math.round((sc/min-1)/3*100)};
+    const setScale=v=>{sc=Math.max(min,Math.min(min*4,v));draw()};
+    const load=()=>{st.querySelectorAll('canvas').forEach(c=>c.remove());st.prepend(base);min=S/Math.min(base.width,base.height);sc=min;x=y=0;draw()};
+    load();
+    rg.oninput=()=>setScale(min*(1+rg.value/100*3));
+    const P=new Map();let last=0;
+    st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);last=0};
+    st.onpointermove=e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);
+      if(P.size===1){x+=e.clientX-o[0];y+=e.clientY-o[1];draw()}
+      else if(P.size===2){const [a,b]=[...P.values()],dist=Math.hypot(a[0]-b[0],a[1]-b[1]);if(last)setScale(sc*dist/last);last=dist}};
+    st.onpointerup=st.onpointercancel=e=>{P.delete(e.pointerId);last=0};
+    st.onwheel=e=>{e.preventDefault();setScale(sc*(e.deltaY<0?1.08:.92))};
+    d.querySelector('[data-r]').onclick=()=>{const r=mk(base.height,base.width),c=r.getContext('2d');c.translate(r.width/2,r.height/2);c.rotate(Math.PI/2);c.drawImage(base,-base.width/2,-base.height/2);base=r;load()};
+    const end=v=>{dismiss(d);done(v)};
+    d.addEventListener('cancel',e=>{e.preventDefault();end(null)});
+    d.querySelector('[data-x]').onclick=()=>end(null);
+    d.querySelector('[data-ok]').onclick=()=>{const o=mk(512,512),w=S/sc,cx=base.width/2-x/sc,cy=base.height/2-y/sc,c=o.getContext('2d');
+      c.fillStyle='#fff';c.fillRect(0,0,512,512);c.drawImage(base,cx-w/2,cy-w/2,w,w,0,0,512,512);
+      o.toBlob(b=>end(b?new File([b],'avatar.jpg',{type:'image/jpeg'}):file),'image/jpeg',.9)};
+    d.showModal();noKb(d)}
+  img.src=url})}
+function noKb(d){d.tabIndex=-1;d.focus({preventScroll:true})}
+function modal(html){$('dialog')?.remove();const d=document.createElement('dialog');d.innerHTML=html;document.body.append(d);d.addEventListener('click',e=>{if(e.target===d)d.close()});d.addEventListener('close',()=>d.remove());d.showModal();noKb(d);return d}
 const ask=(msg,fn)=>{const d=modal(`<p>${msg}</p><div class="two" style="margin-top:14px"><button class="btn gh" data-a="close">${t('cancel')}</button><button class="btn red">${t('del')}</button></div>`);$('.btn.red',d).onclick=()=>{d.close();fn().catch(fail)}};
 async function refresh(rerender=true){D=await db.load();if(rerender)render(true)}
 const must=()=>{if(db.me)return true;toast(t('needLogin'));go('auth');return false};
@@ -995,6 +1299,7 @@ const A={
   cat:id=>go('cat',{type:id}),
   find:()=>{go('cat',{type:'all'});$('[data-in=q]').focus()},
   pop:id=>{const type=CATS.car.includes(id)?'car':CATS.property.includes(id)?'property':'product';F[type]={category:id};go('cat',{type})},
+  bpill:id=>{const f=filt('car');f.brand=id;f.model='';render(true)},
   pill:id=>{const{type}=R.p;filt(type)[type==='job'?'jtype':'category']=id;render(true)},
   filters:id=>modal(filterForm(id)),resetF:id=>{F[id]={};$('dialog').close();render(true)},
   open:async id=>{const l=byId(id);if(!l)return;$('dialog')?.close();LS.set('kc-seen',[id,...(LS.get('kc-seen')||[]).filter(x=>x!==id)].slice(0,20));if(l.owner!==db.me){l.views++;db.view(id).catch(()=>{})}go('listing',{id})},
@@ -1042,12 +1347,14 @@ const FORMS={
   apply:async(f,form)=>{const file=form.elements.cv.files[0];if(!/\.(pdf|docx?)$/i.test(file.name))throw new Error(t('cv'));const l=byId(form.dataset.id);
     const cv_url=await db.upload(file,'cvs');await db.insert('applications',{listing_id:l.id,applicant:db.me,name:f.name,phone:f.phone,note:f.note,cv_url,cv_name:file.name,status:'pending'});$('dialog').close();await refresh();toast(t('sent'))},
   msg:async(f,form)=>{const body=f.body.trim();if(!body)return;const{peer,lid}=R.p;await db.insert('messages',{sender:db.me,recipient:peer,listing_id:lid||null,body,image:'',read:false});form.reset();await refresh(false);paintChat()},
-  ad:async(f)=>{const{title,category,price,currency,description,city:c,neighborhood,...x}=f;const attrs={...x};for(const k of ['year','mileage','beds','baths','area'])if(k in attrs)attrs[k]=+attrs[k]||0;if('furnished' in attrs)attrs.furnished=attrs.furnished==='true';
+  ad:async(f)=>{if(draft.type==='car'&&!(f.brand&&f.model&&f.year))return toast(t('req'));const{title,category,price,currency,description,city:c,neighborhood,...x}=f;const attrs={...x};for(const k of ['year','mileage','beds','baths','area'])if(k in attrs)attrs[k]=+attrs[k]||0;if('furnished' in attrs)attrs.furnished=attrs.furnished==='true';
     const row={type:draft.type,title:title.trim(),category,price:+price,currency,description,city:c,neighborhood,lat:draft.lat,lng:draft.lng,images:draft.images,attrs};
     let id=draft.id;if(id)await db.update('listings',id,row);else id=(await db.insert('listings',{...row,owner:db.me,status:'active',featured:false,views:0})).id;
     await refresh(false);toast(t('published'));R={v:'listing',p:{id}};render()}
 };
 const C={
+  carBrand:(v,el)=>{const fm=el.closest('form');if(!fm)return;for(const n of ['model','engine']){const i=fm.querySelector(`[name=${n}]`);if(!i)continue;const b=i.closest('.pk').querySelector('.pkb'),any=b.dataset.any==='1';i.value='';b.dataset.opts=JSON.stringify(n==='model'?modelOpts(v,any):engOpts(v,'',any));b.querySelector('.pkv').textContent=any?t('all'):(b.dataset.ph||t(n))}},
+  carModel:(v,el)=>{const fm=el.closest('form'),i=fm?.querySelector('[name=engine]');if(!i)return;const b=i.closest('.pk').querySelector('.pkb'),any=b.dataset.any==='1';i.value='';b.dataset.opts=JSON.stringify(engOpts(fm.querySelector('[name=brand]').value,v,any));b.querySelector('.pkv').textContent=any?t('all'):(b.dataset.ph||t('engine'))},
   city:v=>{city=v;LS.set('kc-city',v);mapUI.state=null;render(true);app.firstElementChild?.classList.add('page')},
   lang:v=>{lang=v;LS.set('kc-lang',v);applyLang();render(true)},cur:v=>{cur=v;LS.set('kc-cur',v);F={};render(true)},rate:v=>{if(+v>0){rate=+v;LS.set('kc-rate',rate)}},
   theme:v=>{LS.set('kc-theme',v);document.documentElement.dataset.theme=v;render(true)},
@@ -1061,7 +1368,7 @@ const C={
     else if(str){f.q=str;mapUI.fit=true}
     render(true)},
   adImg:async(v,el)=>{const btn=$('[data-form=ad] [type=submit]');btn.disabled=true;try{for(const f of [...el.files].slice(0,6-draft.images.length)){draft.images.push(await db.upload(f,'listing-images'));$('#thumbs').innerHTML=thumbs()}}finally{btn.disabled=false;el.value=''}},
-  avatar:async(v,el)=>{const avatar=await db.upload(el.files[0],'listing-images');await db.update('profiles',db.me,{avatar});await refresh();toast(t('saved'))},
+  avatar:async(v,el)=>{const f0=await cropImage(el.files[0]);el.value='';if(!f0)return;const avatar=await db.upload(f0,'listing-images');await db.update('profiles',db.me,{avatar});await refresh();toast(t('saved'))},
   chatImg:async(v,el)=>{const{peer,lid}=R.p;const image=await db.upload(el.files[0],'chat',peer);el.value='';await db.insert('messages',{sender:db.me,recipient:peer,listing_id:lid||null,body:'',image,read:false});await refresh(false);paintChat()}
 };
 async function submit(form,btn){if(!form.reportValidity()||btn?.disabled)return;const f=Object.fromEntries([...new FormData(form)].filter(([,v])=>typeof v==='string'));
@@ -1087,11 +1394,11 @@ async function start(){applyLang();document.documentElement.dataset.theme=LS.get
 start();
 
 /* app-style picker: a field button that opens a bottom sheet (replaces native selects) */
-function pickCtl(name,label,opts,val,{any=true,ch='',cls=''}={}){
+function pickCtl(name,label,opts,val,{any=true,ch='',cls='',ph=''}={}){
   const norm=opts.map(o=>Array.isArray(o)?o:[o,t(o)]);
   const all=any?[['',t('all')],...norm]:norm;
-  const cur=all.find(([v])=>String(v)===String(val??''))||all[0];
-  return `<div class="pk ${cls}"><span class="fl">${label}</span><input type="hidden" name="${esc(name)}" value="${esc(cur[0])}"${ch?` data-ch="${ch}"`:''}><button type="button" class="pkb" data-pick data-title="${esc(label)}" data-opts="${esc(JSON.stringify(all))}"><span class="pkv">${esc(cur[1])}</span></button></div>`}
+  let cur=all.find(([v])=>String(v)===String(val??''));if(!cur&&ph&&val){cur=[String(val),String(val)];all.unshift(cur)}cur=cur||(ph?['',ph]:all[0]);
+  return `<div class="pk ${cls}"><span class="fl">${label}</span><input type="hidden" name="${esc(name)}" value="${esc(cur[0])}"${ch?` data-ch="${ch}"`:''}><button type="button" class="pkb" data-pick data-any="${any?1:0}" data-ph="${esc(ph)}" data-title="${esc(label)}" data-opts="${esc(JSON.stringify(all))}"><span class="pkv">${esc(cur[1])}</span></button></div>`}
 let touchY=0;
 document.addEventListener('touchstart',e=>{touchY=e.touches[0].clientY},{passive:true});
 document.addEventListener('touchmove',e=>{const d=document.querySelector('dialog[open]');if(!d)return;
@@ -1113,22 +1420,24 @@ function openDrop(btn){
   d.addEventListener('cancel',e=>{e.preventDefault();dismiss(d)});
   d.addEventListener('close',()=>d.remove());
   d.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{if(inp.value===b.dataset.pv)return dismiss(d);inp.value=b.dataset.pv;dismiss(d);inp.dispatchEvent(new Event('change',{bubbles:true}))});
-  d.showModal();const on=d.querySelector('.on');if(on)d.scrollTop=on.offsetTop-d.clientHeight/2;
+  d.showModal();noKb(d);const on=d.querySelector('.on');if(on)d.scrollTop=on.offsetTop-d.clientHeight/2;
 }
 function openPick(btn){
   if(btn.closest('.pk.pill')&&btn.closest('.loc'))return openDrop(btn);
   // A separate sheet stacked on top. It must not use modal(), which removes the open filter dialog.
   const box=btn.closest('.pk'),inp=box.querySelector('input[type=hidden]'),opts=JSON.parse(btn.dataset.opts);
-  const d=document.createElement('dialog');d.className='sheet';
-  d.innerHTML=`<div class="sheet-h"><b>${esc(btn.dataset.title)}</b></div><div class="sheet-l">${opts.map(([v,l])=>`<button type="button" class="srow${String(v)===String(inp.value)?' on':''}" data-pv="${esc(v)}"><span>${esc(l)}</span><i></i></button>`).join('')}</div>`;
+  if(!JSON.parse(btn.dataset.opts).length)return toast(t('brandFirst'));
+  const d=document.createElement('dialog');d.className='sheet';if(JSON.parse(btn.dataset.opts).length>10)d.classList.add('tall');
+  d.innerHTML=`<div class="sheet-h"><b>${esc(btn.dataset.title)}</b></div>${opts.length>10?`<div class="sheet-s"><input type="search" placeholder="${t('typeSearch')}" autocomplete="off"></div>`:''}<div class="sheet-l">${opts.map(([v,l])=>`<button type="button" class="srow${String(v)===String(inp.value)?' on':''}" data-pv="${esc(v)}"><span>${esc(l)}</span><i></i></button>`).join('')}</div>`;
   document.body.append(d);
   d.addEventListener('click',e=>{if(e.target===d)dismiss(d)});
   d.addEventListener('cancel',e=>{e.preventDefault();dismiss(d)});
   d.addEventListener('close',()=>d.remove());
+  const q=d.querySelector('.sheet-s input');if(q)q.oninput=()=>{const v=q.value.trim().toLowerCase();d.querySelectorAll('.srow').forEach(r=>r.hidden=!!v&&!r.textContent.toLowerCase().includes(v))};
   d.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{
     inp.value=b.dataset.pv;box.querySelector('.pkv').textContent=b.querySelector('span').textContent;
     dismiss(d);inp.dispatchEvent(new Event('change',{bubbles:true}))});
-  d.showModal();
+  d.showModal();noKb(d);
 }
 
 </script>
