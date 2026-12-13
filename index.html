@@ -1218,9 +1218,22 @@ V.form=()=>{const d=draft,a=d.attrs,type=d.type;let x='';
 const convos=()=>{const m=new Map;for(const x of newest(D.messages).filter(x=>x.sender===db.me||x.recipient===db.me)){const peer=x.sender===db.me?x.recipient:x.sender,k=peer+'|'+x.listing_id;if(!m.has(k))m.set(k,{peer,listing:x.listing_id,last:x,n:0});if(x.recipient===db.me&&!x.read)m.get(k).n++}return[...m.values()]};
 V.chats=()=>`<header class="top"><h1>${t('messages')}</h1></header>${!db.me?needLogin():convos().map(c=>`<button class="conv" data-a="chat" data-id="${c.peer}" data-l="${c.listing||''}"><div class="av">${esc(user(c.peer).name[0])}</div><div class="b"><b>${esc(user(c.peer).name)}</b><div class="meta t1">${esc(byId(c.listing)?.title||'')}</div><div class="t1" dir="auto">${c.last.body?esc(c.last.body):ic('clip')+' '+t('photo')}</div></div><div style="text-align:end"><small class="meta">${ago(c.last.created_at)}</small>${badge(c.n)}</div></button>`).join('')||empty()}`;
 const thread=(peer,lid)=>D.messages.filter(m=>(m.listing_id||'')===(lid||'')&&((m.sender===db.me&&m.recipient===peer)||(m.sender===peer&&m.recipient===db.me))).sort((a,b)=>a.created_at.localeCompare(b.created_at));
-const bubbles=(peer,lid)=>thread(peer,lid).map(m=>`<div class="m ${m.sender===db.me?'mine':''}" dir="auto">${m.image?`<img data-src="${esc(m.image)}" alt="photo">`:''}${esc(m.body)}<small>${new Date(m.created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}${m.sender===db.me&&m.read?' ✓✓':''}</small></div>`).join('');
+let callsPeer=null,calls=[];
+const bubbleHTML=m=>`<div class="m ${m.sender===db.me?'mine':''}" dir="auto">${m.image?`<img data-src="${esc(m.image)}" alt="photo">`:''}${esc(m.body)}<small>${new Date(m.created_at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}${m.sender===db.me&&m.read?' ✓✓':''}</small></div>`;
+const fmtDur=x=>{x=Math.max(0,Math.round(x));const h=x/3600|0,mm=(x%3600)/60|0,ss=x%60;return (h?h+':'+String(mm).padStart(2,'0'):String(mm))+':'+String(ss).padStart(2,'0')};
+const callSecs=c=>c.connected_at?(new Date(c.ended_at||Date.now())-new Date(c.connected_at))/1000:0;
+const callRow=c=>{const out=c.caller===db.me;let key,bad=false;
+  if(c.connected_at)key='hlAnswered';
+  else if(c.status==='declined'){key='hlDeclined';bad=true}
+  else if(c.status==='failed'){key='hlFailed';bad=true}
+  else if(out&&c.status==='ended')key='hlCancelled';
+  else{key='hlMissed';bad=true}
+  const when=new Date(c.created_at).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
+  return `<div class="callrow ${bad?'bad':''}" dir="auto"><span class="ci">${ic('phone')}</span><div class="cb"><b>${t(out?'hlOut':'hlIn')} · ${t(key)}</b><small>${when}${c.connected_at?` · ${t('hlDur')} ${fmtDur(callSecs(c))}`:''}</small></div></div>`};
+const callHead=peer=>{if(callsPeer!==peer||!calls.length)return '';const tot=calls.reduce((n,c)=>n+callSecs(c),0);return `<div class="callsum">${calls.length} ${t('hlCalls')} · ${t('hlTotal')} ${fmtDur(tot)}</div>`};
+const bubbles=(peer,lid)=>{const items=[...thread(peer,lid).map(m=>({at:m.created_at,h:bubbleHTML(m)})),...(callsPeer===peer?calls.map(c=>({at:c.created_at,h:callRow(c)})):[])].sort((x,y)=>x.at.localeCompare(y.at));return callHead(peer)+items.map(x=>x.h).join('')};
 V.chat=({peer,lid})=>{const o=user(peer),l=byId(lid);return `<div class="chat">${head(esc(o.name),`<span style="display:flex">${!db.demo&&!blockedPair(peer)?`<button class="ib" data-a="callUser" data-id="${peer}" aria-label="${t('cCall')}">${PHONE}</button>`:''}<button class="ib" data-a="chatMenu" data-id="${peer}" aria-label="more">${ic('more')}</button></span>`)}${l?`<button class="lp" data-a="open" data-id="${l.id}"><img src="${img0(l)}" alt=""><div><div class="t1" dir="auto">${ttl(l)}</div><div class="price">${money(l)}</div></div></button>`:''}<div class="msgs" id="msgs">${bubbles(peer,lid)}</div>${blockedPair(peer)?`<p class="note">${t('blocked')}</p>`:`<form class="comp" data-form="msg"><label class="ib box" aria-label="${t('photo')}">${ic('clip')}<input type="file" accept="image/*" hidden data-ch="chatImg"></label><input class="inp" name="body" dir="auto" autocomplete="off" maxlength="2000" placeholder="${t('typeMsg')}"><button type="submit" class="btn sm">${t('send')}</button></form>`}</div>`};
-async function paintChat(){const el=$('#msgs');if(!el)return;const{peer,lid}=R.p;const html=bubbles(peer,lid);if(el.kc!==html){el.kc=html;el.innerHTML=html;for(const i of el.querySelectorAll('img[data-src]')){i.onload=()=>el.scrollTop=el.scrollHeight;db.url(i.dataset.src).then(u=>i.src=u).catch(()=>{})}el.scrollTop=el.scrollHeight}
+async function paintChat(){const el=$('#msgs');if(!el)return;const{peer,lid}=R.p;await Call.loadHistory(peer);const html=bubbles(peer,lid);if(el.kc!==html){el.kc=html;el.innerHTML=html;for(const i of el.querySelectorAll('img[data-src]')){i.onload=()=>el.scrollTop=el.scrollHeight;db.url(i.dataset.src).then(u=>i.src=u).catch(()=>{})}el.scrollTop=el.scrollHeight}
   const un=thread(peer,lid).filter(m=>m.recipient===db.me&&!m.read);if(un.length){for(const m of un){m.read=true;await db.update('messages',m.id,{read:true})}for(const n of D.notifications.filter(n=>n.user_id===db.me&&!n.read&&n.kind==='nMessage'&&n.ref.peer===peer)){n.read=true;await db.update('notifications',n.id,{read:true})}nav()}}
 
 /* profile & lists */
@@ -1439,6 +1452,18 @@ function applyLang(){document.documentElement.lang=lang;document.documentElement
 let polling=false;
 async function sync(){if(polling||document.hidden||!D)return;polling=true;try{const before=unread()+':'+unreadN();D=await db.load();if(R.v==='chat')await paintChat();if(before!==unread()+':'+unreadN()){nav();if(['chats','notifs'].includes(R.v))render(true)}}catch(e){console.warn(e)}finally{polling=false}}
 T.cTapListen=['Tap to hear the caller','کلیک بکە بۆ بیستنی بانگکەر','اضغط للاستماع إلى المتصل','Bitikîne ji bo guhdarîkirina bangkerê'];
+Object.assign(T,{
+hlOut:['Outgoing call','پەیوەندیی دەرچوو','مكالمة صادرة','Têkiliya derketî'],
+hlIn:['Incoming call','پەیوەندیی هات','مكالمة واردة','Têkiliya hatî'],
+hlAnswered:['Answered','وەڵامدرایەوە','تم الرد','Bersiv hat'],
+hlMissed:['Missed','بێوەڵام','فائتة','Bêbersiv'],
+hlDeclined:['Declined','ڕەتکرایەوە','مرفوضة','Red kirî'],
+hlCancelled:['Cancelled','هەڵوەشایەوە','أُلغيت','Betal bû'],
+hlFailed:['Could not connect','پەیوەندی نەبوو','تعذّر الاتصال','Têkilî çênebû'],
+hlDur:['Talked','ماوە','المدة','Demjimêr'],
+hlCalls:['calls','پەیوەندی','مكالمات','têkilî'],
+hlTotal:['total talk time','کۆی کاتی قسەکردن','إجمالي وقت الحديث','Hemû dema axaftinê']
+});
 /* ---------- in-app voice calls: WebRTC audio, signalling through Supabase, push alert when the app is closed ---------- */
 const PHONE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>';
 const Call=(()=>{
@@ -1461,8 +1486,8 @@ const Call=(()=>{
     pc.onicecandidate=e=>{if(e.candidate)sendIce(e.candidate.toJSON())};pc.ontrack=e=>{audio.srcObject=e.streams[0]||new MediaStream([e.track]);audio.volume=1;audio.muted=false;playRemote()};
     pc.onconnectionstatechange=()=>{if(pc.connectionState==='connected')live();else if(pc.connectionState==='failed')finish('failed')};return pc}
   function sendIce(c){if(!st.id){st.ice.push(c);return}q('/rest/v1/kc_call_ice',{method:'POST',body:{call_id:st.id,from_user:db.me,candidate:c},headers:{Prefer:'return=minimal'}}).catch(()=>{})}
-  function live(){if(!st||st.live)return;st.live=1;stopTone();st.t0=Date.now();render('live','00:00');st.clock=setInterval(()=>{const n=Math.floor((Date.now()-st.t0)/1000),el=ui?.querySelector('.cu-t');if(el)el.textContent=String(n/60|0).padStart(2,'0')+':'+String(n%60).padStart(2,'0')},1000)}
-  function finish(reason,quiet){if(!st)return;const s0=st;st=null;stopTone();clearInterval(s0.poll);clearInterval(s0.clock);clearTimeout(s0.to);try{s0.pc?.close()}catch{}s0.stream?.getTracks().forEach(x=>x.stop());audio.srcObject=null;ui?.remove();ui=null;
+  function live(){if(!st||st.live)return;st.live=1;if(st.id)patchCall(st.id,{connected_at:new Date().toISOString()},'connected_at=is.null');stopTone();st.t0=Date.now();render('live','00:00');st.clock=setInterval(()=>{const n=Math.floor((Date.now()-st.t0)/1000),el=ui?.querySelector('.cu-t');if(el)el.textContent=String(n/60|0).padStart(2,'0')+':'+String(n%60).padStart(2,'0')},1000)}
+  function finish(reason,quiet){if(!st)return;const s0=st;st=null;if(s0.id)patchCall(s0.id,{ended_at:new Date().toISOString()},'ended_at=is.null');setTimeout(()=>{if(R.v==='chat')paintChat()},700);stopTone();clearInterval(s0.poll);clearInterval(s0.clock);clearTimeout(s0.to);try{s0.pc?.close()}catch{}s0.stream?.getTracks().forEach(x=>x.stop());audio.srcObject=null;ui?.remove();ui=null;
     if(!quiet&&reason)toast(t({declined:'cDeclined',missed:'cMissed',ended:'cEnded',failed:'cFailed'}[reason]||'cEnded'))}
   async function setStatus(status,extra){if(!st?.id)return;try{await q(`/rest/v1/kc_calls?id=eq.${st.id}`,{method:'PATCH',body:{status,...extra},headers:{Prefer:'return=minimal'}})}catch{}}
   async function tick(){if(!st||!st.id||st.busy)return;st.busy=1;const me=st;
@@ -1499,8 +1524,10 @@ const Call=(()=>{
   async function enablePush(){try{if(await Notification.requestPermission()!=='granted')return toast(t('cPushNo'));await subscribe();pushed=true;toast(t('saved'));render2()}catch(e){fail(e)}}
   const render2=()=>{if(typeof render==='function'&&window.render)window.render()};
   const askPush=()=>on()&&!!cfg().vapid&&'Notification' in window&&'serviceWorker' in navigator&&Notification.permission==='default';
+  const patchCall=(id,body,cond='')=>q(`/rest/v1/kc_calls?id=eq.${id}${cond?'&'+cond:''}`,{method:'PATCH',body,headers:{Prefer:'return=minimal'}}).catch(()=>{});
+  async function loadHistory(peer){if(!on()||!peer)return;const me=db.me;const rows=await q(`/rest/v1/kc_calls?or=(and(caller.eq.${me},callee.eq.${peer}),and(caller.eq.${peer},callee.eq.${me}))&select=id,caller,callee,status,created_at,connected_at,ended_at&order=created_at.asc&limit=300`).catch(()=>null);if(Array.isArray(rows)){callsPeer=peer;calls=rows}}
   function init(){addEventListener('pointerdown',()=>{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch{}},{once:true});idle()}
-  return{start,init,enablePush,askPush}
+  return{start,init,enablePush,askPush,loadHistory}
 })();
 async function start(){applyLang();document.documentElement.dataset.theme=LS.get('kc-theme')||'light';app.innerHTML='<div class="spin" role="progressbar"></div>';
   try{await db.init();D=await db.load()}catch(e){console.error(e);app.innerHTML=empty(t('error')+': '+esc(e.message),'<button class="btn" onclick="location.reload()">↻</button>');return}
@@ -1558,3 +1585,13 @@ function openPick(btn){
 </script>
 </body>
 </html>
+
+/* ---- call history inside the chat ---- */
+.callrow{align-self:center;display:flex;align-items:center;gap:10px;background:var(--w);border:1px solid var(--line);border-radius:16px;padding:8px 14px;margin:6px 0;max-width:88%;box-shadow:var(--sh)}
+.callrow .ci{width:32px;height:32px;border-radius:50%;background:var(--y);color:#fff;display:grid;place-items:center;flex:none}
+.callrow .ci .i{width:16px;height:16px}
+.callrow.bad .ci{background:var(--red)}
+.callrow .cb{display:flex;flex-direction:column;min-width:0}
+.callrow b{font-size:13px;font-weight:600}
+.callrow small{color:var(--mut);font-size:11px;margin-top:2px}
+.callsum{align-self:center;font-size:12px;color:var(--mut);background:var(--soft);border-radius:12px;padding:4px 12px;margin:2px 0 8px}
