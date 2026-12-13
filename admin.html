@@ -88,7 +88,7 @@ const CATS = {"car": ["car", "motorcycle", "truck", "commercialv"], "property": 
 const TYPES = [['car', 'Cars', 'cars'], ['property', 'Real Estate', 'property'], ['job', 'Jobs', 'jobs'], ['product', 'Marketplace', 'market']];
 const HOME = [['hero', 'Search hero'], ['cats', 'Category tiles'], ['featured', 'Featured listings'], ['banner', 'Banner'], ['popular', 'Popular chips'], ['recent', 'Recent listings'], ['jobs', 'Jobs strip'], ['recommended', 'Recommended']];
 const LANGS = ['English', 'Kurdish (Sorani)', 'Arabic', 'Kurmanji'];
-const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
+const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['order', 'Post order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
 const DEF = { home: HOME.map(h => h[0]), hiddenHome: [], types: TYPES.map(t => t[0]), hiddenTypes: [], cats: {}, hiddenCats: {}, labels: {} };
 const SESSION_KEY = 'kc-admin-session';
 
@@ -97,7 +97,8 @@ let S = { me: null, profiles: [], listings: [], reports: [], applications: [], c
 let LD = null;            // layout being edited
 let page = 'overview';
 let loginErr = '';
-const ui = { lq: '', lt: '', ls: '', lc: '', uq: '', cat: 'car' };
+const ui = { lq: '', lt: '', ls: '', lc: '', uq: '', cat: 'car', ot: '' };
+let OD = null; // post order draft: { kind, ids, dirty }
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -342,6 +343,61 @@ async function sendAnnouncement() {
   toast('Announcement sent'); $('#annT').value = ''; $('#annB').value = '';
 }
 
+
+/* ---------- post order: first, middle, last ---------- */
+function orderSource() { return S.listings.filter(l => l.status === 'active' && (!ui.ot || l.type === ui.ot)); }
+function sortedForOrder(list) {
+  return [...list].sort((a, b) => ((a.display_order ?? 1e15) - (b.display_order ?? 1e15)) || new Date(b.created_at) - new Date(a.created_at));
+}
+function ensureOD() {
+  if (!OD || OD.kind !== ui.ot) OD = { kind: ui.ot, ids: sortedForOrder(orderSource()).map(l => l.id), dirty: false };
+}
+function vOrder() {
+  ensureOD();
+  return `<div class="toolbar"><select data-f="ot"><option value="">All types</option>${TYPES.map(([k, n]) => `<option value="${k}" ${ui.ot === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <span class="muted">Position 1 shows first in the app. Use the arrows, the move buttons, or type a position and press Go. Then press Save order.</span>
+    <span style="flex:1"></span>
+    <button class="btn gh" data-act="ordReset">Discard changes</button>
+    <button class="btn" data-act="ordSave" ${OD.dirty ? '' : 'disabled'}>Save order</button></div>
+    <div class="tbl-wrap" id="tbl">${orderTable()}</div>`;
+}
+function orderTable() {
+  ensureOD();
+  if (!OD.ids.length) return empty('No active posts for this type.');
+  return `<table><thead><tr><th>Position</th><th></th><th>Title</th><th>Type</th><th>City</th><th>Price</th><th>Pinned</th><th>Move</th></tr></thead><tbody>` +
+    OD.ids.map((id, i) => { const l = L(id); if (!l) return ''; return `<tr>
+      <td><b>${i + 1}</b></td><td>${thumb(l)}</td>
+      <td class="wrap"><b>${esc(l.title)}</b><div class="muted">${esc(l.category)}</div></td>
+      <td>${esc(typeName(l.type))}</td><td>${esc(l.city)}</td><td>${esc(money(l))}</td>
+      <td>${l.featured ? pill('Pinned', 'warn') : ''}</td>
+      <td><div class="acts">
+        <button class="btn sm gh" data-act="ordMove" data-id="${id}" data-d="-1" ${i === 0 ? 'disabled' : ''}>▲</button>
+        <button class="btn sm gh" data-act="ordMove" data-id="${id}" data-d="1" ${i === OD.ids.length - 1 ? 'disabled' : ''}>▼</button>
+        <button class="btn sm gh" data-act="ordTop" data-id="${id}" ${i === 0 ? 'disabled' : ''}>To top</button>
+        <button class="btn sm gh" data-act="ordBottom" data-id="${id}" ${i === OD.ids.length - 1 ? 'disabled' : ''}>To bottom</button>
+        <input type="number" min="1" max="${OD.ids.length}" value="${i + 1}" id="pos-${id}" style="width:80px">
+        <button class="btn sm" data-act="ordGo" data-id="${id}">Go</button>
+      </div></td></tr>`; }).join('') + `</tbody></table>`;
+}
+function moveTo(id, to) {
+  ensureOD();
+  const from = OD.ids.indexOf(id);
+  if (from < 0) return;
+  const t = Math.max(0, Math.min(OD.ids.length - 1, to));
+  if (t === from) return;
+  OD.ids.splice(from, 1); OD.ids.splice(t, 0, id); OD.dirty = true;
+  redrawOrder();
+}
+function redrawOrder() { const el = $('#tbl'); if (el) el.innerHTML = orderTable(); const b = document.querySelector('[data-act="ordSave"]'); if (b) b.disabled = !OD.dirty; }
+async function saveOrder() {
+  ensureOD();
+  const changes = OD.ids.map((id, i) => ({ l: L(id), v: (i + 1) * 10 })).filter(x => x.l && x.l.display_order !== x.v);
+  for (let i = 0; i < changes.length; i += 10) {
+    await Promise.all(changes.slice(i, i + 10).map(x => api(`/rest/v1/listings?id=eq.${x.l.id}`, { method: 'PATCH', body: { display_order: x.v }, prefer: 'return=minimal' }).then(() => { x.l.display_order = x.v; })));
+  }
+  OD = null; toast(`Order saved (${changes.length} posts updated). The app shows it the next time it opens.`); render();
+}
+
 /* ---------- layout and order ---------- */
 function arrFor(g) {
   if (g === 'home') return LD.home;
@@ -416,10 +472,10 @@ async function openCv(a) {
 }
 
 /* ---------- views and actions ---------- */
-const VIEW = { overview: vOverview, layout: vLayout, listings: vListings, approvals: vApprovals, users: vUsers, reports: vReports, applications: vApplications, calls: vCalls, announce: vAnnounce };
-const TABLES = { listings: () => listingsTable(filterListings(S.listings)), users: () => usersTable(usersList()) };
+const VIEW = { overview: vOverview, layout: vLayout, order: vOrder, listings: vListings, approvals: vApprovals, users: vUsers, reports: vReports, applications: vApplications, calls: vCalls, announce: vAnnounce };
+const TABLES = { listings: () => listingsTable(filterListings(S.listings)), users: () => usersTable(usersList()), order: () => orderTable() };
 const ACT = {
-  page(d) { page = d.id; if (page === 'layout') LD = null; render(); },
+  page(d) { page = d.id; if (page === 'layout') LD = null; if (page !== 'order') OD = null; render(); },
   async reload() { await loadAll(); LD = null; render(); toast('Data refreshed'); },
   signOut() { signOut(); },
   lApprove(d) { const l = L(d.id), was = l.status; return patchRow('listings', l.id, { status: 'active' }, 'Approved').then(() => { if (was === 'pending') notifyOwner(l, 'nApproved'); }); },
@@ -450,6 +506,12 @@ const ACT = {
   aCv: d => openCv(S.applications.find(a => a.id === d.id)).catch(e => toast(e.message)),
   sendAnn: () => sendAnnouncement(),
   ctab(d) { ui.cat = d.id; redrawLayout(); },
+  ordMove(d) { ensureOD(); const i = OD.ids.indexOf(d.id); moveTo(d.id, i + +d.d); },
+  ordTop(d) { moveTo(d.id, 0); },
+  ordBottom(d) { ensureOD(); moveTo(d.id, OD.ids.length - 1); },
+  ordGo(d) { const v = parseInt(($('#pos-' + d.id) || {}).value, 10); if (!v) return toast('Type a position number first.'); moveTo(d.id, v - 1); },
+  ordSave: () => saveOrder(),
+  ordReset() { OD = null; render(); toast('Changes discarded'); },
   mv(d) { moveItem(d.g, d.id, +d.d); },
   hide(d) { toggleHide(d.g, d.id); },
   layoutSave: () => saveLayout(),
