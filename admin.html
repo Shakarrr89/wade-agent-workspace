@@ -94,7 +94,7 @@ const CFG = window.KC_CONFIG || {};
 const CITIES = ["Erbil", "Sulaymaniyah", "Duhok", "Zakho", "Halabja", "Kirkuk", "Mosul", "Baghdad", "Basra"];
 const CATS = {"car": ["car", "motorcycle", "truck", "commercialv"], "property": ["house", "apartment", "land", "commercial", "office"], "job": ["tech", "health", "sales", "driving", "education", "hospitality", "construction", "other"], "product": ["electronics", "phones", "computers", "furniture", "clothing", "appliances", "accessories", "sports", "services", "other"]};
 const TYPES = [['car', 'Cars', 'cars'], ['property', 'Real Estate', 'property'], ['job', 'Jobs', 'jobs'], ['product', 'Marketplace', 'market']];
-const HOME = [['slider', 'Home photo slider'], ['hero', 'Search hero'], ['cats', 'Category tiles'], ['featured', 'Featured listings'], ['banner', 'Banner'], ['popular', 'Popular chips'], ['recent', 'Recent listings'], ['jobs', 'Jobs strip'], ['recommended', 'Recommended']];
+const HOME = [['slider', 'Home photo slider'], ['hero', 'Search hero'], ['cats', 'Category tiles'], ['banner', 'Banner'], ['popular', 'Popular chips']];
 const PAGE_OPTS = [['home', 'Home screen'], ['explore', 'Explore (all categories)'], ['map', 'Map'], ['post', 'Post an ad'], ['favs', 'Favourites'], ['notifs', 'Notifications'], ['chats', 'Messages'], ['profile', 'My profile'], ['mine', 'My listings'], ['apps', 'Job applications'], ['help', 'Help'], ['settings', 'Settings'], ['cat:car', 'Category: Cars'], ['cat:property', 'Category: Real Estate'], ['cat:job', 'Category: Jobs'], ['cat:product', 'Category: Marketplace']];
 const LANGS = ['English', 'Kurdish (Sorani)', 'Arabic', 'Kurmanji'];
 const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['brand', 'Brand & colors'], ['banners', 'Slides & sponsors'], ['order', 'Post order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
@@ -389,7 +389,7 @@ function ensureOD() {
 }
 function vOrder() {
   ensureOD();
-  return `<div class="toolbar"><select data-f="ot"><option value="">All types</option>${TYPES.map(([k, n]) => `<option value="${k}" ${ui.ot === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+  return `<div class="panel" style="margin-bottom:12px"><h3>How the app sorts posts</h3><ul class="muted" style="margin:0;padding-inline-start:18px"><li><b>Most recent</b>: newest post first. Positions here are ignored.</li><li><b>Recommended</b>: pinned posts first, in the order set below, then the most viewed.</li><li>Only pinned posts use the positions below. Pin a post from Listings with "Pin to top".</li></ul></div><div class="toolbar"><select data-f="ot"><option value="">All types</option>${TYPES.map(([k, n]) => `<option value="${k}" ${ui.ot === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <span class="muted">Position 1 shows first in the app. Use the arrows, the move buttons, or type a position and press Go. Then press Save order.</span>
     <span style="flex:1"></span>
     <button class="btn gh" data-act="ordReset">Discard changes</button>
@@ -478,7 +478,7 @@ function vLayout() {
   LD.home = ordered(LD.home, HOME.map(h => h[0]));
   LD.types = ordered(LD.types, TYPES.map(t => t[0]));
   const catIds = ordered(LD.cats[ui.cat] || [], CATS[ui.cat]);
-  return `<div class="panel"><h3>Home screen order</h3><p class="muted">Top to bottom. Hidden sections do not appear in the app. The search bar and top bar always stay at the top.</p>${rowsFor('home', LD.home, homeName, null)}</div>
+  return `<div class="panel"><h3>Home screen order</h3><p class="muted">Top to bottom. The feed (section tabs, filter button and the list of posts) always comes last and cannot be moved.</p>${rowsFor('home', LD.home, homeName, null)}</div>
     <div class="panel"><h3>Listing types (Home tiles and Explore)</h3><p class="muted">Order, hide, and rename per language. An empty field keeps the default name.</p>${rowsFor('types', LD.types, typeNm, id => (TYPES.find(t => t[0] === id) || [])[2])}</div>
     <div class="panel"><h3>Subcategories</h3><div class="tabs">${TYPES.map(([k, n]) => `<button class="${ui.cat === k ? 'on' : ''}" data-act="ctab" data-id="${k}">${n}</button>`).join('')}</div>
       ${rowsFor('cats', catIds, id => id, id => id)}</div>
