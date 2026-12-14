@@ -95,6 +95,7 @@ const CITIES = ["Erbil", "Sulaymaniyah", "Duhok", "Zakho", "Halabja", "Kirkuk", 
 const CATS = {"car": ["car", "motorcycle", "truck", "commercialv"], "property": ["house", "apartment", "land", "commercial", "office"], "job": ["tech", "health", "sales", "driving", "education", "hospitality", "construction", "other"], "product": ["electronics", "phones", "computers", "furniture", "clothing", "appliances", "accessories", "sports", "services", "other"]};
 const TYPES = [['car', 'Cars', 'cars'], ['property', 'Real Estate', 'property'], ['job', 'Jobs', 'jobs'], ['product', 'Marketplace', 'market']];
 const HOME = [['slider', 'Home photo slider'], ['hero', 'Search hero'], ['cats', 'Category tiles'], ['featured', 'Featured listings'], ['banner', 'Banner'], ['popular', 'Popular chips'], ['recent', 'Recent listings'], ['jobs', 'Jobs strip'], ['recommended', 'Recommended']];
+const PAGE_OPTS = [['home', 'Home screen'], ['explore', 'Explore (all categories)'], ['map', 'Map'], ['post', 'Post an ad'], ['favs', 'Favourites'], ['notifs', 'Notifications'], ['chats', 'Messages'], ['profile', 'My profile'], ['mine', 'My listings'], ['apps', 'Job applications'], ['help', 'Help'], ['settings', 'Settings'], ['cat:car', 'Category: Cars'], ['cat:property', 'Category: Real Estate'], ['cat:job', 'Category: Jobs'], ['cat:product', 'Category: Marketplace']];
 const LANGS = ['English', 'Kurdish (Sorani)', 'Arabic', 'Kurmanji'];
 const NAV = [['overview', 'Overview'], ['layout', 'Layout & order'], ['brand', 'Brand & colors'], ['banners', 'Slides & sponsors'], ['order', 'Post order'], ['listings', 'Listings'], ['approvals', 'Approvals'], ['users', 'Users'], ['reports', 'Reports'], ['applications', 'Applications'], ['calls', 'Calls'], ['announce', 'Announcements']];
 const DEF = { home: HOME.map(h => h[0]), hiddenHome: [], types: TYPES.map(t => t[0]), hiddenTypes: [], cats: {}, hiddenCats: {}, labels: {} };
@@ -588,18 +589,30 @@ async function uploadBytes(bucket, name, out) {
 
 /* ---------- home photo slider ---------- */
 function bannersDraft() { if (!BN) { const c = S.banners || {}; BN = { slides: (c.slides || []).map(x => ({ ...x })), seconds: c.seconds || 4 }; } return BN; }
+function tgControls(s, i) {
+  const tg = s.target || (s.link ? 'web:' + s.link : ''), k = tg.indexOf(':');
+  const kind = k < 0 ? '' : tg.slice(0, k), val = k < 0 ? '' : tg.slice(k + 1);
+  const pageVal = kind === 'page' ? val : 'home';
+  const postTitle = kind === 'post' ? ((S.listings.find(x => x.id === val) || {}).title || '') : '';
+  const control = kind === 'page' ? `<select data-bs="${i}" data-bk="tpage">${PAGE_OPTS.map(([v, l]) => `<option value="${v}" ${v === pageVal ? 'selected' : ''}>${l}</option>`).join('')}</select>`
+    : kind === 'post' ? `<input list="postlist" placeholder="Type the post title" value="${esc(postTitle)}" data-bs="${i}" data-bk="tpost">`
+    : kind === 'web' ? `<input placeholder="https://…" value="${esc(val)}" data-bs="${i}" data-bk="tweb">` : '<span class="muted">Nothing happens when tapped</span>';
+  return `<div style="display:grid;gap:6px"><label class="field" style="margin:0">Tapping the photo opens
+    <select data-bs="${i}" data-bk="tkind">${[['', 'Nothing'], ['page', 'A page in the app'], ['post', 'A post in the app'], ['web', 'A website']].map(([v, l]) => `<option value="${v}" ${v === kind ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${control}</div>`;
+}
 function vBanners() {
   const d = bannersDraft();
   return `<div class="panel"><h3>Home photo slider</h3><p class="muted">Photos slide automatically on the home screen and can be swiped. Tapping a photo opens its link. Use it for sponsors, offers or news. Use the arrows to choose which photo comes first, middle and last.</p>
     <div class="toolbar"><input type="file" id="bupload" accept="image/*" multiple style="flex:1">
       <label class="field" style="flex-direction:row;align-items:center;gap:8px">Seconds per photo <input type="number" min="2" max="15" data-bsec value="${d.seconds}" style="width:90px"></label></div>
     <div class="acts" style="justify-content:flex-end"><button class="btn" data-act="bSave">Save slider</button></div></div>
+    <datalist id="postlist">${S.listings.filter(l => l.status === 'active').slice(0, 500).map(l => `<option value="${esc(l.title)}">`).join('')}</datalist>
     <div class="sort">${d.slides.length ? d.slides.map((s, i) => `<div class="row ${s.active ? '' : 'off'}">
       <span class="k" style="min-width:auto"><b>${i + 1}</b></span>
       <img src="${esc(s.img)}" alt="" style="width:132px;height:74px;object-fit:cover;border-radius:10px;background:var(--soft)">
       <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <input placeholder="Title (optional)" value="${esc(s.title || '')}" data-bs="${i}" data-bk="title">
-        <input placeholder="Link, e.g. https://sponsor.com (optional)" value="${esc(s.link || '')}" data-bs="${i}" data-bk="link">
+        ${tgControls(s, i)}
       </div>
       <label class="field" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" data-bs="${i}" data-bk="active" ${s.active ? 'checked' : ''}> Show</label>
       <button class="btn sm gh" data-act="bMove" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>▲</button>
@@ -632,7 +645,19 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'bupload') { uploadSlides(t.files).catch(err => toast(err.message)); return; }
   if (!BN) return;
-  if (t.dataset.bs !== undefined && t.dataset.bk) { const s = BN.slides[+t.dataset.bs]; if (s) s[t.dataset.bk] = t.dataset.bk === 'active' ? t.checked : t.value.trim(); }
+  if (t.dataset.bs !== undefined && t.dataset.bk && BN) {
+    const s = BN.slides[+t.dataset.bs], k = t.dataset.bk, v = t.value.trim();
+    if (!s) return;
+    if (k === 'active') s.active = t.checked;
+    else if (k === 'tkind') { s.target = v ? v + ':' + (v === 'page' ? 'home' : '') : ''; render(); }
+    else if (k === 'tpage') s.target = 'page:' + t.value;
+    else if (k === 'tweb') { s.target = v ? 'web:' + v : ''; s.link = v; }
+    else if (k === 'tpost') {
+      const l = S.listings.find(x => (x.title || '').trim().toLowerCase() === v.toLowerCase());
+      if (l) s.target = 'post:' + l.id; else { s.target = ''; toast('No active post has that title. Pick it from the suggestions.'); render(); }
+    }
+    return;
+  }
   if (t.dataset.bsec !== undefined) BN.seconds = Math.max(2, Math.min(15, +t.value || 4));
 });
 /* ---------- brand: colours, logos and background pictures ---------- */
