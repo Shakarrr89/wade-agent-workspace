@@ -537,7 +537,7 @@ h1 .bl,h2 .bl{width:30px;height:30px;vertical-align:-8px}
 </head>
 <body>
 <!-- Supabase URL + anon key (empty = demo mode). The MapTiler key comes from MAPTILER_API_KEY at build time. -->
-<script>window.KC_CONFIG={url:"https://eoudorbycxsthgnwfkzr.supabase.co",anonKey:"sb_publishable_Q579NlruzMIs2Sfu169jaQ_HmKu6iET",mapTilerKey:"zYbDYl5o4fMqxu4HGwiq",vapid:"",turn:[]};</script>
+<script>window.KC_CONFIG={url:"https://eoudorbycxsthgnwfkzr.supabase.co",anonKey:"sb_publishable_Q579NlruzMIs2Sfu169jaQ_HmKu6iET",mapTilerKey:"",vapid:"",turn:[]};</script>
 <div id="app"></div><nav id="nav" aria-label="main"></nav>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
 <script>
@@ -1305,7 +1305,7 @@ function nav(){const cur_={home:'home',explore:'explore',cat:'explore',map:'expl
   const changed=nav.last!==cur_;nav.last=cur_;$('#nav').classList.toggle('pop',changed);$('#nav').innerHTML=b('home','home','home')+b('explore','search','explore')+`<button data-a="tab" data-id="post"><span class="plus">${ic('plus')}</span>${t('post')}</button>`+b('chats','chat','messages',badge(unread()))+b('profile','user','profile')}
 function render(keep){const y=scrollY;
   if(mapObj){if(mapObj.mode==='browse')mapUI.state=mapObj.state();mapObj.destroy();mapObj=null}
-  app.dataset.view=R.v;app.innerHTML=`<div class="${keep?'':'page'}">${V[R.v](R.p)}</div>`;nav();if(R.v==='home')setupSlide();
+  app.dataset.view=R.v;app.innerHTML=`<div class="${keep?'':'page'}">${V[R.v](R.p)}</div>`;nav();if(R.v==='home'){setupSlide();refreshSlides()}
   if(R.v==='map')mapObj=mountMap();
   if(R.v==='listing'&&$('#mini')){const l=byId(R.p.id);mapObj=KCMap($('#mini'),{mode:'static',center:[l.lat,l.lng],zoom:13,items:[l]})}
   if(R.v==='form'&&$('#pick'))mapObj=KCMap($('#pick'),{mode:'pick',center:[draft.lat,draft.lng],zoom:13,pin:[draft.lat,draft.lng],onPick:([la,ln])=>{draft.lat=la;draft.lng=ln}});
@@ -1509,6 +1509,11 @@ function slideGo(tg){if(!tg)return;const i=tg.indexOf(':');if(i<0)return;const k
   if(k==='web'){try{window.open(v,'_blank','noopener')}catch{}return}
   if(k==='post'){if(byId(v))go('listing',{id:v});return}
   if(k==='page'){if(v.startsWith('cat:'))go('cat',{type:v.slice(4)});else go(v)}}
+/* the slideshow is re-read from the server each time the home screen opens, so admin changes show up without restarting the app */
+async function refreshSlides(){if(db.demo)return;try{const b=await db.req('/rest/v1/kc_config?id=eq.banners&select=data');const bd=b&&b[0]&&b[0].data;
+  const next=((bd&&bd.slides)||[]).filter(x=>x.active&&x.img).sort((x,y)=>(x.order??0)-(y.order??0)).map(x=>({...x,tg:x.target||(x.link?'web:'+x.link:'')}));
+  const secs=Math.max(2,Math.min(15,+(bd&&bd.seconds)||4));
+  if(JSON.stringify(next)!==JSON.stringify(SLIDES)||secs!==SLIDE_SEC){SLIDES=next;SLIDE_SEC=secs;if(R.v==='home')render(true)}}catch(e){console.warn('[slides]',e)}}
 function setupSlide(){clearInterval(SLIDE_T);const el=document.querySelector('.hslide');if(!el)return;const tr=el.querySelector('.hs-track'),dots=[...el.querySelectorAll('.hs-dots i')],n=dots.length;if(n<2)return;
   const go=i=>{SLIDE_I=(i+n)%n;tr.style.transform=`translateX(${-SLIDE_I*100}%)`;dots.forEach((d,k)=>d.classList.toggle('on',k===SLIDE_I))};
   const auto=()=>{clearInterval(SLIDE_T);SLIDE_T=setInterval(()=>go(SLIDE_I+1),SLIDE_SEC*1000)};
