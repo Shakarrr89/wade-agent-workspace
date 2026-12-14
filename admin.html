@@ -597,12 +597,16 @@ function tgControls(s, i) {
   const control = kind === 'page' ? `<select data-bs="${i}" data-bk="tpage">${PAGE_OPTS.map(([v, l]) => `<option value="${v}" ${v === pageVal ? 'selected' : ''}>${l}</option>`).join('')}</select>`
     : kind === 'post' ? `<input list="postlist" placeholder="Type the post title" value="${esc(postTitle)}" data-bs="${i}" data-bk="tpost">`
     : kind === 'web' ? `<input placeholder="https://…" value="${esc(val)}" data-bs="${i}" data-bk="tweb">` : '<span class="muted">Nothing happens when tapped</span>';
-  return `<div style="display:grid;gap:6px"><label class="field" style="margin:0">Tapping the photo opens
+  const label = {page: 'Page: ' + ((PAGE_OPTS.find(p => p[0] === val) || [])[1] || val), post: 'Post: ' + (postTitle || 'not chosen yet'), web: 'Website: ' + (val || 'no address yet')}[kind] || 'Nothing';
+  return `<div style="display:grid;gap:6px"><span class="muted">Opens → <b>${esc(label)}</b></span><label class="field" style="margin:0">Tapping the photo opens
     <select data-bs="${i}" data-bk="tkind">${[['', 'Nothing'], ['page', 'A page in the app'], ['post', 'A post in the app'], ['web', 'A website']].map(([v, l]) => `<option value="${v}" ${v === kind ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${control}</div>`;
 }
 function vBanners() {
   const d = bannersDraft();
-  return `<div class="panel"><h3>Home photo slider</h3><p class="muted">Photos slide automatically on the home screen and can be swiped. Tapping a photo opens its link. Use it for sponsors, offers or news. Use the arrows to choose which photo comes first, middle and last.</p>
+  const saved = S.banners || {};
+  const unsaved = JSON.stringify(d.slides) !== JSON.stringify(saved.slides || []) || d.seconds !== (saved.seconds || 4);
+  return `<div class="panel"><h3>Home photo slider</h3>
+    ${unsaved ? '<p style="color:var(--red);font-weight:600">You have changes that are not saved yet. Press Save slider so the app shows them.</p>' : '<p class="muted">Everything is saved.</p>'}<p class="muted">Photos slide automatically on the home screen and can be swiped. Tapping a photo opens its link. Use it for sponsors, offers or news. Use the arrows to choose which photo comes first, middle and last.</p>
     <div class="toolbar"><input type="file" id="bupload" accept="image/*" multiple style="flex:1">
       <label class="field" style="flex-direction:row;align-items:center;gap:8px">Seconds per photo <input type="number" min="2" max="15" data-bsec value="${d.seconds}" style="width:90px"></label></div>
     <div class="acts" style="justify-content:flex-end"><button class="btn" data-act="bSave">Save slider</button></div></div>
@@ -639,7 +643,7 @@ async function saveSlides() {
   d.slides.forEach((s, i) => { s.order = i; });
   await api('/rest/v1/kc_config?on_conflict=id', { method: 'POST', body: { id: 'banners', data: { slides: d.slides, seconds: d.seconds }, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=minimal' });
   S.banners = { slides: d.slides.map(x => ({ ...x })), seconds: d.seconds };
-  toast('Slider saved. The app shows it the next time it opens.');
+  toast('Slider saved. Open the app home screen to see it.');
 }
 document.addEventListener('change', e => {
   const t = e.target;
