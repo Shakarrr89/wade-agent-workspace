@@ -527,7 +527,7 @@ h1 .bl,h2 .bl{width:30px;height:30px;vertical-align:-8px}
 /* ---- home photo slider (sponsors, offers, news) ---- */
 .hslide{position:relative;overflow:hidden;border-radius:18px;margin:10px 16px 4px;box-shadow:var(--sh);touch-action:pan-y;user-select:none}
 .hs-track{display:flex;transition:transform .45s ease;will-change:transform}
-.hs-sl{flex:0 0 100%;position:relative;display:block;min-width:0}
+.hs-sl{flex:0 0 100%;position:relative;display:block;min-width:0;cursor:pointer}
 .hs-sl img{width:100%;height:190px;object-fit:cover;display:block;pointer-events:none}
 .hs-title{position:absolute;left:12px;bottom:30px;background:rgba(0,0,0,.55);color:#fff;padding:6px 12px;border-radius:10px;font-weight:600;font-size:14px}
 .hs-dots{position:absolute;bottom:9px;inset-inline:0;display:flex;justify-content:center;gap:6px}
@@ -1125,7 +1125,7 @@ V.home=()=>{const all=newest(active()),inCity=city?all.filter(l=>l.city===city):
   const rec=[...pool].filter(l=>l.owner!==db.me).sort((a,b)=>(likes[b.category]||0)-(likes[a.category]||0)||b.views-a.views).slice(0,4);
   const feat=pool.filter(l=>l.featured);
   const SEC={
-    slider:SLIDES.length?`<div class="hslide"><div class="hs-track">${SLIDES.map(b=>`<a class="hs-sl" href="${esc(b.link||'#')}"${b.link?' target="_blank" rel="noopener"':''}><img src="${esc(b.img)}" alt="${esc(b.title||'')}" loading="lazy">${b.title?`<span class="hs-title">${esc(b.title)}</span>`:''}</a>`).join('')}</div><div class="hs-dots">${SLIDES.map(()=>'<i></i>').join('')}</div></div>`:'',
+    slider:SLIDES.length?`<div class="hslide"><div class="hs-track">${SLIDES.map(b=>`<div class="hs-sl" data-tg="${esc(b.tg||'')}"><img src="${esc(b.img)}" alt="${esc(b.title||'')}" loading="lazy">${b.title?`<span class="hs-title">${esc(b.title)}</span>`:''}</div>`).join('')}</div><div class="hs-dots">${SLIDES.map(()=>'<i></i>').join('')}</div></div>`:'',
     hero:`<div class="hero" style="--img:url(${BRAND.hero||PHOTOS.citadel})"><h2>${t('hero')}</h2><button class="search" data-a="find">${ic('search')}<span class="t1">${t('searchPh')}</span></button></div>`,
     cats:`<div class="sheet-top"><div class="cats">${Object.entries(TYPEKEY).map(([k,v])=>`<button class="cat" data-a="cat" data-id="${k}"><span>${ic(k)}</span>${t(v)}</button>`).join('')}</div></div>`,
     featured:section(t('featured'),`<div class="row">${(feat.length?feat:all.filter(l=>l.featured)).map(card).join('')}</div>`,'all'),
@@ -1465,6 +1465,7 @@ const C={
 async function submit(form,btn){if(!form.reportValidity()||btn?.disabled)return;const f=Object.fromEntries([...new FormData(form)].filter(([,v])=>typeof v==='string'));
   if(btn)btn.disabled=true;try{await FORMS[form.dataset.form](f,form)}catch(e){fail(e)}finally{if(btn)btn.disabled=false}}
 document.addEventListener('click',e=>{const s=e.target.closest('form[data-form] [type=submit]');if(s){e.preventDefault();return submit(s.form,s)}
+  const sl=e.target.closest('[data-tg]');if(sl){if(SLIDE_DRAG){SLIDE_DRAG=false;return}if(sl.dataset.tg){e.preventDefault();slideGo(sl.dataset.tg)}return}
   const pk=e.target.closest('[data-pick]')||(e.target.closest('.loc')&&e.target.closest('.loc').querySelector('[data-pick]'));if(pk){e.preventDefault();openPick(pk);return}
   const el=e.target.closest('[data-a]');if(!el)return;e.preventDefault();if(el.classList.contains('on')&&['pill','mtype','atab','adType'].includes(el.dataset.a))return;Promise.resolve(A[el.dataset.a](el.dataset.id,el)).catch(fail)});
 document.addEventListener('submit',e=>e.preventDefault());
@@ -1493,7 +1494,7 @@ hlTotal:['total talk time','کۆی کاتی قسەکردن','إجمالي وقت
 });
 Object.assign(T,{hlLive:['In progress','لە پەیوەندیدایە','جارية الآن','Niha di axaftinê de']});
 /* ---------- layout set by the admin dashboard: order, visibility and labels ---------- */
-let SLIDES=[],SLIDE_SEC=4,SLIDE_T=null,SLIDE_I=0;
+let SLIDES=[],SLIDE_SEC=4,SLIDE_T=null,SLIDE_I=0,SLIDE_DRAG=false;
 let BRAND={};
 function applyTheme(td){const c=td.colors||{},im=td.images||{};BRAND={...im};const st=document.documentElement.style;
   if(c.y){st.setProperty('--y',c.y);st.setProperty('--y2',c.y)}if(c.gold)st.setProperty('--gold',c.gold);if(c.dark)st.setProperty('--green-dk',c.dark)}
@@ -1502,13 +1503,18 @@ const TYPE_ALL={...TYPEKEY};
 const CATS_ALL=Object.fromEntries(Object.entries(CATS).map(([k,v])=>[k,[...v]]));
 let LAYOUT={home:DEFAULT_HOME,hiddenHome:[],types:Object.keys(TYPE_ALL),hiddenTypes:[],cats:{},hiddenCats:{},labels:{}};
 async function loadLayout(){if(db.demo)return applyLayout();try{const rows=await db.req('/rest/v1/kc_config?id=eq.layout&select=data');const d=rows&&rows[0]&&rows[0].data;if(d&&typeof d==='object')LAYOUT={...LAYOUT,...d}}catch(e){console.warn('[layout]',e)}try{const th=await db.req('/rest/v1/kc_config?id=eq.theme&select=data');const td=th&&th[0]&&th[0].data;if(td)applyTheme(td)}catch(e){console.warn('[theme]',e)}
-try{const b=await db.req('/rest/v1/kc_config?id=eq.banners&select=data');const bd=b&&b[0]&&b[0].data;SLIDES=((bd&&bd.slides)||[]).filter(x=>x.active&&x.img).sort((x,y)=>(x.order??0)-(y.order??0));SLIDE_SEC=Math.max(2,Math.min(15,+(bd&&bd.seconds)||4))}catch(e){console.warn('[slides]',e)}applyLayout()}
+try{const b=await db.req('/rest/v1/kc_config?id=eq.banners&select=data');const bd=b&&b[0]&&b[0].data;SLIDES=((bd&&bd.slides)||[]).filter(x=>x.active&&x.img).sort((x,y)=>(x.order??0)-(y.order??0)).map(x=>({...x,tg:x.target||(x.link?'web:'+x.link:'')}));SLIDE_SEC=Math.max(2,Math.min(15,+(bd&&bd.seconds)||4))}catch(e){console.warn('[slides]',e)}applyLayout()}
+/* a tap on a slide opens its destination: page:<name>, page:cat:<type>, post:<listing id>, web:<address> */
+function slideGo(tg){if(!tg)return;const i=tg.indexOf(':');if(i<0)return;const k=tg.slice(0,i),v=tg.slice(i+1);if(!v)return;
+  if(k==='web'){try{window.open(v,'_blank','noopener')}catch{}return}
+  if(k==='post'){if(byId(v))go('listing',{id:v});return}
+  if(k==='page'){if(v.startsWith('cat:'))go('cat',{type:v.slice(4)});else go(v)}}
 function setupSlide(){clearInterval(SLIDE_T);const el=document.querySelector('.hslide');if(!el)return;const tr=el.querySelector('.hs-track'),dots=[...el.querySelectorAll('.hs-dots i')],n=dots.length;if(n<2)return;
   const go=i=>{SLIDE_I=(i+n)%n;tr.style.transform=`translateX(${-SLIDE_I*100}%)`;dots.forEach((d,k)=>d.classList.toggle('on',k===SLIDE_I))};
   const auto=()=>{clearInterval(SLIDE_T);SLIDE_T=setInterval(()=>go(SLIDE_I+1),SLIDE_SEC*1000)};
   go(SLIDE_I);auto();
-  let x0=null;el.addEventListener('pointerdown',e=>{x0=e.clientX;clearInterval(SLIDE_T)});
-  el.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40){go(SLIDE_I+(dx<0?1:-1))}auto()});
+  let x0=null;el.addEventListener('pointerdown',e=>{x0=e.clientX;SLIDE_DRAG=false;clearInterval(SLIDE_T)});
+  el.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>8)SLIDE_DRAG=true;if(Math.abs(dx)>40){go(SLIDE_I+(dx<0?1:-1))}auto()});
   el.addEventListener('pointercancel',()=>{x0=null;auto()});
   dots.forEach((d,k)=>d.onclick=()=>{go(k);auto()});
 }
