@@ -49,7 +49,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .h h3{font-size:17px;font-weight:600}.h button{font-size:13px;color:var(--mut)}
 .row{display:flex;gap:12px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding:16px}
 .row::-webkit-scrollbar{display:none}.row>.card{width:240px;flex:none;scroll-snap-align:start}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0 16px}
 .card{background:var(--w);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);position:relative;cursor:pointer;text-align:start;display:block;transition:transform .15s}
 .card:active{transform:scale(.98)}
 .ph{aspect-ratio:4/3;background:var(--soft) center/cover;position:relative}
@@ -533,6 +533,23 @@ h1 .bl,h2 .bl{width:30px;height:30px;vertical-align:-8px}
 .hs-dots{position:absolute;bottom:9px;inset-inline:0;display:flex;justify-content:center;gap:6px}
 .hs-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.65);display:block;cursor:pointer;transition:width .25s}
 .hs-dots i.on{background:#F2B616;width:20px;border-radius:6px}
+
+/* ---- home feed ---- */
+.card.sold .ph img{filter:grayscale(.55) brightness(.8)}
+.card.sold .cb{opacity:.7}
+.soldtag{position:absolute;top:12px;left:12px;background:#D93025;color:#fff;font-weight:700;padding:6px 12px;border-radius:10px;letter-spacing:.5px;z-index:2;font-size:13px}
+.feed{display:flex;flex-direction:column;gap:14px;padding:4px 16px 96px}
+.feed .card{width:100%}
+.feed .card .ph{height:auto;aspect-ratio:16/10}
+.feed .card .ph img{width:100%;height:100%;object-fit:cover}
+.feedbar{position:sticky;top:var(--hh,64px);z-index:25;background:var(--bg);display:flex;gap:8px;align-items:center;padding:10px 16px;box-shadow:0 1px 0 var(--line)}
+.fchips{display:flex;gap:8px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+.fchips::-webkit-scrollbar{display:none}
+.fchip{flex:none;border:1px solid var(--line);background:var(--w);color:var(--ink);border-radius:99px;padding:7px 14px;font-size:13px;white-space:nowrap}
+.fchip.on{background:var(--y);color:#fff;border-color:var(--y)}
+.ffilter{flex:none;display:flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--w);color:var(--ink);border-radius:99px;padding:7px 12px;font-size:13px;white-space:nowrap}
+.ffilter .i{width:16px;height:16px}
+.feed-empty{padding:24px 16px;text-align:center}
 </style>
 </head>
 <body>
@@ -865,7 +882,7 @@ const me=()=>D.profiles.find(p=>p.id===db.me),user=id=>D.profiles.find(p=>p.id==
 const isAdmin=()=>me()?.role==='admin';
 const pendingN=()=>isAdmin()?D.listings.filter(l=>l.status==='pending').length:0;
 const active=()=>D.listings.filter(l=>l.status==='active'&&!user(l.owner).banned);
-const newest=a=>[...a].sort((x,y)=>((x.display_order??1e15)-(y.display_order??1e15))||y.created_at.localeCompare(x.created_at));
+const newest=a=>[...a].sort((x,y)=>y.created_at.localeCompare(x.created_at));
 const isFav=id=>D.favorites.some(f=>f.user_id===db.me&&f.listing_id===id);
 const blockedPair=o=>D.blocks.some(b=>(b.blocker===db.me&&b.blocked===o)||(b.blocker===o&&b.blocked===db.me));
 const unread=()=>D.messages.filter(m=>m.recipient===db.me&&!m.read).length;
@@ -890,7 +907,7 @@ const tagOf=l=>l.status!=='active'?`<span class="tag dk">${t(l.status)}</span>`:
 const favBtn=(l,c='fav')=>`<span role="button" tabindex="0" class="${c} ${isFav(l.id)?'on':''}" data-a="fav" data-id="${l.id}" aria-label="favorite" aria-pressed="${isFav(l.id)}">${ic('heart')}</span>`;
 const logoBox=(o,name)=>`<div class="lg">${o.avatar?`<img src="${esc(o.avatar)}" alt="">`:esc((name||o.name).split(/\s+/).map(w=>w[0]).slice(0,2).join(''))}</div>`;
 const jobCard=l=>`<div class="job" role="link" tabindex="0" data-a="open" data-id="${l.id}">${logoBox(user(l.owner),l.attrs.company)}<div class="b"><h4 class="t1" dir="auto">${ttl(l)}</h4><div class="t1" dir="auto">${esc(l.attrs.company)}</div>${where(l)}<span class="meta">${ic('job')}${t(l.attrs.jtype)} · ${ago(l.created_at)}</span><div class="price">${money(l)}</div></div>${favBtn(l,'ib x')}</div>`;
-const card=l=>`<div class="card" role="link" tabindex="0" data-a="open" data-id="${l.id}"><div class="ph"><img src="${img0(l)}" alt="" loading="lazy">${tagOf(l)}${favBtn(l)}</div><div class="cb"><div class="price t1">${money(l)}</div><div class="t1" dir="auto">${ttl(l)}</div>${where(l)}</div></div>`;
+const card=l=>`<div class="card${l.status==='sold'?' sold':''}" role="link" tabindex="0" data-a="open" data-id="${l.id}"><div class="ph"><img src="${img0(l)}" alt="" loading="lazy">${l.status==='sold'?`<span class="soldtag">${t('fSold')}</span>`:tagOf(l)}${favBtn(l)}</div><div class="cb"><div class="price t1">${money(l)}</div><div class="t1" dir="auto">${ttl(l)}</div>${where(l)}</div></div>`;
 const listOf=a=>!a.length?empty():a.every(l=>l.type==='job')?`<div class="list">${a.map(jobCard).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
 const empty=(msg=t('none'),extra='')=>`<div class="empty">${ic('search')}<div>${msg}</div>${extra}</div>`;
 const head=(title,right='<span class="ib"></span>')=>`<header class="top"><button class="ib" data-a="back" aria-label="back">${ic('back','flip')}</button><h1 class="t1">${title}</h1>${right}</header>`;
@@ -1128,17 +1145,18 @@ V.home=()=>{const all=newest(active()),inCity=city?all.filter(l=>l.city===city):
     slider:SLIDES.length?`<div class="hslide"><div class="hs-track">${SLIDES.map(b=>`<div class="hs-sl" data-tg="${esc(b.tg||'')}"><img src="${esc(b.img)}" alt="${esc(b.title||'')}" loading="lazy">${b.title?`<span class="hs-title">${esc(b.title)}</span>`:''}</div>`).join('')}</div><div class="hs-dots">${SLIDES.map(()=>'<i></i>').join('')}</div></div>`:'',
     hero:`<div class="hero" style="--img:url(${BRAND.hero||PHOTOS.citadel})"><h2>${t('hero')}</h2><button class="search" data-a="find">${ic('search')}<span class="t1">${t('searchPh')}</span></button></div>`,
     cats:`<div class="sheet-top"><div class="cats">${Object.entries(TYPEKEY).map(([k,v])=>`<button class="cat" data-a="cat" data-id="${k}"><span>${ic(k)}</span>${t(v)}</button>`).join('')}</div></div>`,
-    featured:section(t('featured'),`<div class="row">${(feat.length?feat:all.filter(l=>l.featured)).map(card).join('')}</div>`,'all'),
+    featured:null,
     banner:`<div class="banner" style="--img:url(${BRAND.banner||PHOTOS.citadel})"><div>${FLAG}<h4>${t('slogan1')}<b>${t('slogan2')}</b></h4><small>${t('bsub')}</small></div><div class="pic"></div></div>`,
     popular:section(t('popular'),`<div class="chips">${['phones','house','car','apartment','furniture','computers','electronics','services'].map(c=>`<button class="chip" data-a="pop" data-id="${c}">${t(c)}</button>`).join('')}</div>`),
-    recent:section(t('recent'),listOf(pool.filter(l=>l.type!=='job').slice(0,4)),'all'),
-    jobs:section(t('jobs'),`<div class="list">${pool.filter(l=>l.type==='job').slice(0,2).map(jobCard).join('')}</div>`,'job'),
-    recommended:section(t('recommended'),listOf(rec))};
+    recent:null,
+    jobs:null,
+    recommended:null};
   const saved=LAYOUT.home||[],full=[...saved,...DEFAULT_HOME.filter(k=>!saved.includes(k))];
   const order=full.filter(k=>SEC[k]&&!(LAYOUT.hiddenHome||[]).includes(k));
   return `<header class="top"><img class="home-mini" src="${BRAND.home||window.KC_HOME}" alt="KurdConnect"><div class="loc">${ic('pin')}${citySel(true)}</div><button class="ib" data-a="go" data-id="notifs" aria-label="${t('notifications')}">${ic('bell')}${badge(unreadN())}</button></header>
   ${Call.askPush()?`<button class="pendbar" data-a="pushOn">${ic('bell')}<span>${t('cPushBar')}</span><b>›</b></button>`:''}${pendingN()?`<button class="pendbar" data-a="approveGo">${ic('shield')}<span>${pendingN()} ${t('nPendingN')}</span><b>›</b></button>`:''}
-  ${order.map(k=>SEC[k]).join('\n  ')}`};
+  ${order.map(k=>SEC[k]).join('\n  ')}
+  <div class="feedwrap">${feedBar()}${feedBody()}</div>`};
 
 const filt=type=>F[type]??=(F[type]={});
 function matches(l,f){
@@ -1305,7 +1323,7 @@ function nav(){const cur_={home:'home',explore:'explore',cat:'explore',map:'expl
   const changed=nav.last!==cur_;nav.last=cur_;$('#nav').classList.toggle('pop',changed);$('#nav').innerHTML=b('home','home','home')+b('explore','search','explore')+`<button data-a="tab" data-id="post"><span class="plus">${ic('plus')}</span>${t('post')}</button>`+b('chats','chat','messages',badge(unread()))+b('profile','user','profile')}
 function render(keep){const y=scrollY;
   if(mapObj){if(mapObj.mode==='browse')mapUI.state=mapObj.state();mapObj.destroy();mapObj=null}
-  app.dataset.view=R.v;app.innerHTML=`<div class="${keep?'':'page'}">${V[R.v](R.p)}</div>`;nav();if(R.v==='home'){setupSlide();refreshSlides()}
+  app.dataset.view=R.v;app.innerHTML=`<div class="${keep?'':'page'}">${V[R.v](R.p)}</div>`;nav();if(R.v==='home'){setupSlide();refreshSlides();const hd=document.querySelector('header.top');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px')}
   if(R.v==='map')mapObj=mountMap();
   if(R.v==='listing'&&$('#mini')){const l=byId(R.p.id);mapObj=KCMap($('#mini'),{mode:'static',center:[l.lat,l.lng],zoom:13,items:[l]})}
   if(R.v==='form'&&$('#pick'))mapObj=KCMap($('#pick'),{mode:'pick',center:[draft.lat,draft.lng],zoom:13,pin:[draft.lat,draft.lng],onPick:([la,ln])=>{draft.lat=la;draft.lng=ln}});
@@ -1371,7 +1389,7 @@ function newDraft(type,l){draft=l?structuredClone(l):{type,title:'',category:CAT
 const reportDialog=(listing_id,user_id)=>modal(`<b>${t('report')}</b><form class="form" data-form="report" data-l="${listing_id||''}" data-u="${user_id}"><label class="f">${t('reason')}<textarea name="reason" rows="3" required></textarea></label><button class="btn" type="submit">${t('send')}</button></form>`);
 
 /* ---------- actions ---------- */
-const A={
+const A={feedTab:(id)=>{FEED.tab=id;redrawFeed()},feedFilter:()=>feedFilterOpen(),feedReset:()=>{FEED={...FEED,tab:'recent',type:'',city:'',cat:'',pmin:'',pmax:'',hideSold:false};redrawFeed()},
   flipTheme:(id,el)=>{const go_=()=>C.theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
     if(!document.startViewTransition||matchMedia('(prefers-reduced-motion:reduce)').matches)return go_();
     const r=el.getBoundingClientRect(),h=document.documentElement;h.style.setProperty('--tx',r.x+r.width/2+'px');h.style.setProperty('--ty',r.y+r.height/2+'px');
@@ -1498,7 +1516,7 @@ let SLIDES=[],SLIDE_SEC=4,SLIDE_T=null,SLIDE_I=0,SLIDE_DRAG=false;
 let BRAND={};
 function applyTheme(td){const c=td.colors||{},im=td.images||{};BRAND={...im};const st=document.documentElement.style;
   if(c.y){st.setProperty('--y',c.y);st.setProperty('--y2',c.y)}if(c.gold)st.setProperty('--gold',c.gold);if(c.dark)st.setProperty('--green-dk',c.dark)}
-const DEFAULT_HOME=['slider','hero','cats','featured','banner','popular','recent','jobs','recommended'];
+const DEFAULT_HOME=['slider','hero','cats','banner','popular'];
 const TYPE_ALL={...TYPEKEY};
 const CATS_ALL=Object.fromEntries(Object.entries(CATS).map(([k,v])=>[k,[...v]]));
 let LAYOUT={home:DEFAULT_HOME,hiddenHome:[],types:Object.keys(TYPE_ALL),hiddenTypes:[],cats:{},hiddenCats:{},labels:{}};
@@ -1534,6 +1552,65 @@ function applyLayout(){
   for(const[k,arr]of Object.entries(L.labels||{}))if(T[k]&&Array.isArray(arr))arr.forEach((v,i)=>{if(v&&String(v).trim())T[k][i]=String(v).trim()});
 }
 Object.assign(T,{nAnnounce:['Announcement','ڕاگەیاندن','إعلان','Ragihandin']});
+/* ---------- home feed: sticky section bar, filters, one listing per line ----------
+   Most recent : every active and sold post, newest first (manual positions are not used).
+   Recommended : pinned posts first (in the order set in the admin's Post order page), then the rest, most viewed first.
+   Sections    : Cars, Real Estate, Jobs, Marketplace, newest first.
+   Filters     : narrow whichever section is open (type, city, category, price in IQD, hide sold). */
+let FEED={tab:'recent',type:'',city:'',cat:'',pmin:'',pmax:'',hideSold:false};
+const FEED_TABS=[['recent','fRecent'],['recommended','fRec'],['car','cars'],['property','property'],['job','jobs'],['product','market']];
+const feedActive=()=>['type','city','cat','pmin','pmax'].filter(k=>FEED[k]).length+(FEED.hideSold?1:0);
+const byNewest=(x,y)=>String(y.created_at).localeCompare(String(x.created_at));
+const iqd=l=>l.currency==='USD'?+l.price*rate:+l.price;
+function feedPool(){return D.listings.filter(l=>(l.status==='active'||l.status==='sold')&&!((user(l.owner)||{}).banned))}
+function feedList(){
+  let a=feedPool();
+  if(FEED.tab==='recommended'){
+    a=a.filter(l=>l.status==='active').sort((x,y)=>{
+      const px=x.featured?0:1,py=y.featured?0:1;if(px!==py)return px-py;
+      if(x.featured&&y.featured){const d=(x.display_order??1e15)-(y.display_order??1e15);if(d)return d}
+      return (y.views||0)-(x.views||0)||byNewest(x,y)});
+  }else{
+    if(['car','property','job','product'].includes(FEED.tab))a=a.filter(l=>l.type===FEED.tab);
+    a.sort(byNewest);
+  }
+  if(FEED.type)a=a.filter(l=>l.type===FEED.type);
+  if(FEED.city)a=a.filter(l=>l.city===FEED.city);
+  if(FEED.cat)a=a.filter(l=>l.category===FEED.cat);
+  if(FEED.pmin)a=a.filter(l=>iqd(l)>=+FEED.pmin);
+  if(FEED.pmax)a=a.filter(l=>iqd(l)<=+FEED.pmax);
+  if(FEED.hideSold)a=a.filter(l=>l.status!=='sold');
+  return a;
+}
+function feedBar(){
+  const chips=FEED_TABS.map(([k,l])=>`<button class="fchip ${FEED.tab===k?'on':''}" data-a="feedTab" data-id="${k}">${t(l)}</button>`).join('');
+  const n=feedActive();
+  return `<div class="feedbar"><div class="fchips">${chips}</div><button class="ffilter" data-a="feedFilter">${ic('filter')}<span>${t('filters')}${n?' · '+n:''}</span></button></div>`;
+}
+function feedBody(){
+  const a=feedList();
+  if(!a.length)return `<div class="feed-empty">${empty(t('none'))}<button class="btn sm gh" data-a="feedReset">${t('fClear')}</button></div>`;
+  return `<div class="feed">${a.map(l=>l.type==='job'?jobCard(l):card(l)).join('')}</div>`;
+}
+function redrawFeed(){const w=document.querySelector('.feedwrap');if(w)w.innerHTML=feedBar()+feedBody()}
+function feedFilterOpen(){
+  const cats=[...new Set(Object.values(CATS).flat())].map(k=>[k,t(k)]);
+  const d=modal(`<form id="ffForm"><h3 style="margin:0 0 12px">${t('filters')}</h3>
+    ${pickCtl('type',t('fType'),[['car',t('cars')],['property',t('property')],['job',t('jobs')],['product',t('market')]],FEED.type,{any:true})}
+    ${pickCtl('city',t('location'),cityOpts(),FEED.city,{any:true})}
+    ${pickCtl('cat',t('fCategory'),cats,FEED.cat,{any:true})}
+    <div class="two">${finp('pmin',t('fMin'),FEED.pmin,'number')}${finp('pmax',t('fMax'),FEED.pmax,'number')}</div>
+    <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="hideSold" ${FEED.hideSold?'checked':''} style="width:auto"> ${t('fHideSold')}</label>
+    <div class="acts"><button type="button" class="btn gh w" data-fclear>${t('fClear')}</button><button type="button" class="btn w" data-fapply>${t('fApply')}</button></div></form>`);
+  d.querySelector('[data-fclear]').onclick=()=>{FEED={...FEED,type:'',city:'',cat:'',pmin:'',pmax:'',hideSold:false};d.close();render(true)};
+  d.querySelector('[data-fapply]').onclick=()=>{const f=new FormData(d.querySelector('#ffForm'));
+    FEED={...FEED,type:f.get('type')||'',city:f.get('city')||'',cat:f.get('cat')||'',pmin:f.get('pmin')||'',pmax:f.get('pmax')||'',hideSold:f.get('hideSold')==='on'};
+    d.close();render(true)};
+}
+Object.assign(T,{fRecent:['Most recent','نوێترین','الأحدث','Herî nû'],fRec:['Recommended','پێشنیارکراو','موصى به','Pêşniyarkirî'],
+  fType:['Type','جۆر','النوع','Cure'],fCategory:['Category','پۆل','الفئة','Kategorî'],fMin:['Min price (IQD)','کەمترین نرخ (دینار)','أقل سعر (دينار)','Bihayê herî kêm (dînar)'],
+  fMax:['Max price (IQD)','زۆرترین نرخ (دینار)','أعلى سعر (دينار)','Bihayê herî zêde (dînar)'],fHideSold:['Hide sold posts','شاردنەوەی فرۆشراوەکان','إخفاء المنشورات المباعة','Weşanên firotî veşêre'],
+  fClear:['Clear','پاککردنەوە','مسح','Paqij bike'],fApply:['Apply','جێبەجێ بکە','تطبيق','Bisepîne'],fSold:['SOLD','فرۆشراو','مُباع','Firotî']});
 /* ---------- in-app voice calls: WebRTC audio, signalling through Supabase, push alert when the app is closed ---------- */
 const PHONE='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>';
 const Call=(()=>{
