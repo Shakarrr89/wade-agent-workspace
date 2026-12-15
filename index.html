@@ -1330,7 +1330,7 @@ function nav(){const cur_={home:'home',explore:'explore',cat:'explore',map:'expl
   const changed=nav.last!==cur_;nav.last=cur_;$('#nav').classList.toggle('pop',changed);$('#nav').innerHTML=b('home','home','home')+b('explore','search','explore')+`<button data-a="tab" data-id="post"><span class="plus">${ic('plus')}</span>${t('post')}</button>`+b('chats','chat','messages',badge(unread()))+b('profile','user','profile')}
 function render(keep){const y=scrollY;
   if(mapObj){if(mapObj.mode==='browse')mapUI.state=mapObj.state();mapObj.destroy();mapObj=null}
-  app.dataset.view=R.v;app.innerHTML=`<div class="${keep?'':'page'}">${V[R.v](R.p)}</div>`;nav();if(R.v==='home'){setupSlide();refreshSlides();const hd=document.querySelector('header.top');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px')}
+  app.dataset.view=R.v;app.innerHTML=`<div class="${keep?'':'page'}">${V[R.v](R.p)}</div>`;nav();if(R.v==='home'){setupSlide();refreshSlides();refreshListings();const hd=document.querySelector('header.top');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px')}
   if(R.v==='map')mapObj=mountMap();
   if(R.v==='listing'&&$('#mini')){const l=byId(R.p.id);mapObj=KCMap($('#mini'),{mode:'static',center:[l.lat,l.lng],zoom:13,items:[l]})}
   if(R.v==='form'&&$('#pick'))mapObj=KCMap($('#pick'),{mode:'pick',center:[draft.lat,draft.lng],zoom:13,pin:[draft.lat,draft.lng],onPick:([la,ln])=>{draft.lat=la;draft.lng=ln}});
@@ -1618,6 +1618,11 @@ Object.assign(T,{fRecent:['Most recent','نوێترین','الأحدث','Herî n
   fType:['Type','جۆر','النوع','Cure'],fCategory:['Category','پۆل','الفئة','Kategorî'],fMin:['Min price (IQD)','کەمترین نرخ (دینار)','أقل سعر (دينار)','Bihayê herî kêm (dînar)'],
   fMax:['Max price (IQD)','زۆرترین نرخ (دینار)','أعلى سعر (دينار)','Bihayê herî zêde (dînar)'],fHideSold:['Hide sold posts','شاردنەوەی فرۆشراوەکان','إخفاء المنشورات المباعة','Weşanên firotî veşêre'],
   fClear:['Clear','پاککردنەوە','مسح','Paqij bike'],fApply:['Apply','جێبەجێ بکە','تطبيق','Bisepîne'],fSold:['SOLD','فرۆشراو','مُباع','Firotî']});
+/* the home screen re-reads the posts from the server when it opens and every 30 seconds, so admin changes
+   (sponsorship, sold, pinned, removed) appear without restarting the app. It redraws only if something changed. */
+async function refreshListings(){if(db.demo)return;try{const rows=await db.req('/rest/v1/kc_listings?select=*&order=created_at.asc&limit=1000');
+  if(!Array.isArray(rows))return;if(JSON.stringify(rows)!==JSON.stringify(D.listings)){D.listings=rows;if(R.v==='home')render(true)}}catch(e){console.warn('[listings]',e)}}
+setInterval(()=>{if(R.v==='home')refreshListings()},30000);
 /* ---------- paid pins: "Sponsored" section on the home screen ----------
    A post is sponsored while its promoted_until date is in the future. The section shows them
    with the newest payment first, and each one carries a Sponsored label. It stops by itself when the date passes. */
